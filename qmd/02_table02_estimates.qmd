@@ -1,0 +1,129 @@
+```{r}
+#| label: setup-table2
+#| include: false
+## No YAML here so this file can be {{< include >}}d into the manuscript.
+## Render standalone with quarto render qmd/02_table02_estimates.qmd --to html
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(tidyverse)
+library(here)
+library(gt)
+library(arrow)
+source(here::here("code", "utils.R"))
+
+critical_value <- stats::qnorm(0.975)
+
+topic_labels <- arrow::read_parquet(
+    here::here("data", "topic_labels.parquet")
+) |>
+    dplyr::transmute(core = row_id, topic_label = label)
+
+continuation_segments <- arrow::read_parquet(
+    here::here("data", "analytic_sample.parquet")
+) |>
+    dplyr::mutate(is_post = as.integer(budget_year >= 2025)) |>
+    dplyr::left_join(topic_labels, by = "core") |>
+    dplyr::mutate(topic_group = categorize_topic(fl_noidx_any, topic_label))
+
+delay_model <- readRDS(
+    here::here("data", "model_objects", "did_forest_q.rds")
+)$s09$coeftable
+topic_delay_model <- readRDS(
+    here::here("data", "model_objects", "topic_did_forest_q.rds")
+)$s09$coeftable
+```
+
+```{r}
+#| label: build-table2
+indent_level <- strrep(intToUtf8(160), 4)
+subindent_level <- strrep(intToUtf8(160), 8)
+
+summarize_delay_group <- function(segments) {
+    format_rate_n <- function(is_late) {
+        sprintf(
+            "%.1f (%s)",
+            100 * mean(is_late),
+            formatC(length(is_late), format = "d", big.mark = ",")
+        )
+    }
+    tibble::tibble(
+        count = formatC(nrow(segments), format = "d", big.mark = ","),
+        pre_rate = format_rate_n(segments$is_late[segments$is_post == 0]),
+        post_rate = format_rate_n(segments$is_late[segments$is_post == 1])
+    )
+}
+
+format_did_estimate <- function(model, term) {
+    estimate <- model[term, "Estimate"]
+    standard_error <- model[term, "Std. Error"]
+    sprintf(
+        "%+.1f (95%% CI, %.1f to %.1f)",
+        100 * estimate,
+        100 * (estimate - critical_value * standard_error),
+        100 * (estimate + critical_value * standard_error)
+    )
+}
+
+unflagged_delays <- summarize_delay_group(
+    dplyr::filter(continuation_segments, is_flagged == 0)
+)
+flagged_delays <- summarize_delay_group(
+    dplyr::filter(continuation_segments, is_flagged == 1)
+)
+off_topic_delays <- summarize_delay_group(
+    dplyr::filter(continuation_segments, topic_group == "off")
+)
+on_topic_delays <- summarize_delay_group(
+    dplyr::filter(continuation_segments, topic_group == "on")
+)
+
+table_rows <- tibble::tribble(
+    ~group, ~count, ~pre_rate, ~post_rate, ~estimate, ~row_type,
+    "Issued >30 days late (difference-in-differences, percentage points)",
+    "", "", "", "", "header",
+    "Not flagged vocabulary", unflagged_delays$count, unflagged_delays$pre_rate,
+    unflagged_delays$post_rate, "Reference", "level",
+    "Flagged vocabulary", flagged_delays$count, flagged_delays$pre_rate,
+    flagged_delays$post_rate, format_did_estimate(delay_model, "flag01:post"),
+    "level",
+    "Flagged, not-on-topic", off_topic_delays$count, off_topic_delays$pre_rate,
+    off_topic_delays$post_rate,
+    format_did_estimate(topic_delay_model, "off01:post"), "sublevel",
+    "Flagged, on-topic", on_topic_delays$count, on_topic_delays$pre_rate,
+    on_topic_delays$post_rate,
+    format_did_estimate(topic_delay_model, "on01:post"), "sublevel"
+)
+
+table_display <- table_rows |>
+    dplyr::mutate(
+        group = dplyr::case_when(
+            row_type == "level" ~ paste0(indent_level, group),
+            row_type == "sublevel" ~ paste0(subindent_level, group),
+            .default = group
+        )
+    ) |>
+    dplyr::select(group, count, pre_rate, post_rate, estimate) |>
+    dplyr::rename(
+        Group = group,
+        Total = count,
+        `2013-2024, % (N)` = pre_rate,
+        `2025-, % (N)` = post_rate,
+        `Adjusted difference-in-differences estimate` = estimate
+    )
+readr::write_csv(table_display, here::here("output", "tbl02_estimates.csv"))
+```
+
+```{r}
+#| label: render-table2
+header_rows <- which(table_rows$row_type == "header")
+
+gt::gt(table_display) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(rows = header_rows)
+    ) |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_source_note(gt::md(
+        "Abbreviations: CI, confidence interval; NIH, National Institutes of Health."
+    ))
+```

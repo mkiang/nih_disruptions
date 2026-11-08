@@ -1,0 +1,148 @@
+```{r}
+#| label: et8-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(lubridate)
+library(arrow)
+library(readr)
+library(gt)
+library(here)
+source(here::here("code", "utils.R"))
+
+gap_df <- arrow::read_parquet(here::here("data", "cohort_flagged.parquet")) |>
+    dplyr::filter(
+        issued_cont,
+        has_text,
+        !is.na(gap),
+        is_primary_mech(activity)
+    ) |>
+    dplyr::mutate(
+        qdate = lubridate::floor_date(as.Date(next_bstart), "quarter"),
+        nnoa = as.Date(next_noa)
+    ) |>
+    dplyr::filter(qdate >= as.Date("2013-01-01")) |>
+    dplyr::select(qdate, nnoa, gap)
+```
+
+```{r}
+#| label: et8-compute-and-save
+## "% late" is the share exceeding the threshold. Median (IQR), n, and Mean (SD)
+## describe the delay in days AMONG the continuations past that threshold
+## (conditional on being late), so the >30 and >90 blocks describe different
+## subsets. Guarded for quarters with zero continuations past a threshold. Save
+## the numeric table before formatting.
+safe_med <- function(x) {
+    if (length(x)) {
+        stats::median(x)
+    } else {
+        NA_real_
+    }
+}
+safe_q <- function(x, p) {
+    if (length(x)) {
+        stats::quantile(x, p, names = FALSE)
+    } else {
+        NA_real_
+    }
+}
+safe_mean <- function(x) {
+    if (length(x)) {
+        mean(x)
+    } else {
+        NA_real_
+    }
+}
+safe_sd <- function(x) {
+    if (length(x)) {
+        stats::sd(x)
+    } else {
+        NA_real_
+    }
+}
+
+## Maturity truncation: show a quarter for a threshold only
+## once it has that many days of follow-up by the pull, so recent rates are not
+## downward-biased lower bounds.
+pull_date <- max(gap_df$nnoa)
+
+summary_df <- gap_df |>
+    dplyr::group_by(qdate) |>
+    dplyr::summarize(
+        n = dplyr::n(),
+        pct_gt30 = 100 * mean(gap > 30),
+        n_gt30 = sum(gap > 30),
+        med_gt30 = safe_med(gap[gap > 30]),
+        q25_gt30 = safe_q(gap[gap > 30], 0.25),
+        q75_gt30 = safe_q(gap[gap > 30], 0.75),
+        mean_gt30 = safe_mean(gap[gap > 30]),
+        sd_gt30 = safe_sd(gap[gap > 30]),
+        pct_gt90 = 100 * mean(gap > 90),
+        n_gt90 = sum(gap > 90),
+        med_gt90 = safe_med(gap[gap > 90]),
+        q25_gt90 = safe_q(gap[gap > 90], 0.25),
+        q75_gt90 = safe_q(gap[gap > 90], 0.75),
+        mean_gt90 = safe_mean(gap[gap > 90]),
+        sd_gt90 = safe_sd(gap[gap > 90]),
+        .groups = "drop"
+    ) |>
+    dplyr::arrange(qdate) |>
+    dplyr::mutate(qend = qdate %m+% months(3) %m-% lubridate::days(1)) |>
+    dplyr::filter(qend + 30 <= pull_date) |>
+    dplyr::mutate(dplyr::across(
+        dplyr::ends_with("_gt90"),
+        \(x) ifelse((qend + 90) <= pull_date, x, NA)
+    )) |>
+    dplyr::select(-qend)
+
+readr::write_csv(
+    summary_df,
+    here::here("output", "tblS06_late_issuance_quarterly.csv")
+)
+```
+
+```{r}
+#| label: et8-render
+f_pct <- function(x) format_percent(x, na = "—")
+f_n <- function(x) format_count(x, na = "—")
+f_iqr <- function(m, lo, hi) format_iqr(m, lo, hi, na = "—")
+f_msd <- function(m, s) format_mean_sd(m, s, na = "—")
+
+display_df <- summary_df |>
+    dplyr::transmute(
+        Quarter = paste0(
+            lubridate::year(qdate),
+            " Q",
+            lubridate::quarter(qdate)
+        ),
+        N = f_n(n),
+        `% late` = f_pct(pct_gt30),
+        `Median (IQR) days late` = f_iqr(med_gt30, q25_gt30, q75_gt30),
+        n = f_n(n_gt30),
+        `Mean (SD) days late` = f_msd(mean_gt30, sd_gt30),
+        `% late ` = f_pct(pct_gt90),
+        `Median (IQR) days late ` = f_iqr(med_gt90, q25_gt90, q75_gt90),
+        `n ` = f_n(n_gt90),
+        `Mean (SD) days late ` = f_msd(mean_gt90, sd_gt90)
+    )
+
+display_df |>
+    gt::gt() |>
+    gt::tab_spanner(label = ">30 days late", columns = 3:6) |>
+    gt::tab_spanner(label = ">90 days late", columns = 7:10) |>
+    gt::cols_label(
+        `% late ` = "% late",
+        `Median (IQR) days late ` = "Median (IQR) days late",
+        `n ` = "n",
+        `Mean (SD) days late ` = "Mean (SD) days late"
+    ) |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(rows = which(lubridate::year(summary_df$qdate) == 2025))
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+Late issuance of noncompeting continuations, by budget-start quarter (the quarterly version of `r return_etable("late_issuance")`). A quarter is shown for a threshold only once it has that many days of follow-up by the data pull, so recent quarters are blank (dash) for the longer thresholds until mature.

@@ -1,0 +1,88 @@
+```{r}
+#| label: x01-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(tidyr)
+library(arrow)
+library(readr)
+library(gt)
+library(here)
+source(here::here("code", "utils.R"))
+
+flagged_share_df <- arrow::read_parquet(
+    here::here("data", "ic_flagged_share.parquet")
+)
+late_rates_df <- arrow::read_parquet(
+    here::here("data", "ic_late_rates.parquet")
+)
+```
+
+```{r}
+#| label: x01-compute-and-save
+## Institutes run down the table in the same order as Table 1 (descending
+## grant count) so the two can be read side by side.
+institute_order <- flagged_share_df |>
+    dplyr::arrange(dplyr::desc(n_grants)) |>
+    dplyr::pull(ic)
+
+## Column names carry their own era rather than relying on a spanner, so no
+## two columns differ only by a trailing space.
+era_columns_df <- late_rates_df |>
+    dplyr::filter(group == "all") |>
+    dplyr::transmute(
+        ic,
+        era,
+        n_continuations = format_count(n),
+        late = sprintf(
+            "%.1f (%.1f to %.1f)",
+            late_share,
+            late_lower,
+            late_upper
+        )
+    ) |>
+    tidyr::pivot_wider(
+        names_from = era,
+        values_from = c(n_continuations, late),
+        names_sep = "_"
+    )
+
+summary_df <- flagged_share_df |>
+    dplyr::left_join(era_columns_df, by = "ic") |>
+    dplyr::mutate(ic = factor(ic, levels = institute_order)) |>
+    dplyr::arrange(ic) |>
+    dplyr::transmute(
+        Institute = as.character(ic),
+        `Grants, No.` = format_count(n_grants),
+        `Flagged vocabulary, No. (%)` = sprintf(
+            "%s (%.1f)",
+            format_count(n_flagged),
+            flagged_share
+        ),
+        `Continuations 2013-2024, No.` = `n_continuations_2013-2024`,
+        `Delayed 2013-2024, % (95% CI)` = `late_2013-2024`,
+        `Continuations Jan 2025-Jun 2026, No.` =
+            `n_continuations_2025-2026`,
+        `Delayed Jan 2025-Jun 2026, % (95% CI)` = `late_2025-2026`
+    )
+
+readr::write_csv(summary_df, here::here("output", "tblS09_ic_variation.csv"))
+```
+
+```{r}
+#| label: x01-render
+summary_df |>
+    gt::gt() |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+Flagged vocabulary and delayed issuance by NIH institute or center. Grants and
+their flagged-vocabulary share are counted once per grant, matching Table 1;
+continuations are grant-years, the analytic observation. 'Delayed' is the share
+of continuations issued more than 30 days after the start of the budget period,
+with Wilson 95% confidence intervals. The January 2025 to June 2026 columns cover
+calendar 2025 and the first two quarters of 2026, the last quarter mature enough
+to enter the analytic sample. Institutes are ordered by grant count, as in Table 1.
+Abbreviations: CI, confidence interval; NIH, National Institutes of Health.

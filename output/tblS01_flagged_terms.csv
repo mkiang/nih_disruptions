@@ -1,0 +1,236 @@
+Category,Term,high_precision
+DEI,DEI,TRUE
+DEI,DEIA,TRUE
+DEI,DEIB,TRUE
+DEI,DEIJ,TRUE
+DEI,HBCU,TRUE
+DEI,HSI,TRUE
+DEI,PEDP,TRUE
+DEI,RPED,TRUE
+DEI,URM,TRUE
+DEI,address diversity,TRUE
+DEI,advance diversity,TRUE
+DEI,advancement diversity,TRUE
+DEI,advances diversity,TRUE
+DEI,advancing diversity,TRUE
+DEI,apartheid,TRUE
+DEI,attendee diversity,TRUE
+DEI,bolster diversity,TRUE
+DEI,broaden diversity,TRUE
+DEI,broadening diversity,TRUE
+DEI,broadens diversity,TRUE
+DEI,campus diversity,TRUE
+DEI,center diversity,TRUE
+DEI,cohort diversity,TRUE
+DEI,commitment diversity,TRUE
+DEI,committed diversity,TRUE
+DEI,criminal justice,TRUE
+DEI,critical race theory,TRUE
+DEI,cultural diversity,TRUE
+DEI,cultural equity,TRUE
+DEI,digital equity,TRUE
+DEI,disadvantaged minorit,TRUE
+DEI,diverse applicant,TRUE
+DEI,diverse audience,TRUE
+DEI,diverse background,TRUE
+DEI,diverse biologist,TRUE
+DEI,diverse candidate,TRUE
+DEI,diverse chemist,TRUE
+DEI,diverse cohort,TRUE
+DEI,diverse collaborator,TRUE
+DEI,diverse communities,TRUE
+DEI,diverse cultur,TRUE
+DEI,diverse faculty,TRUE
+DEI,diverse graduate,TRUE
+DEI,diverse inclusive,TRUE
+DEI,diverse individual,TRUE
+DEI,diverse investigator,TRUE
+DEI,diverse leader,TRUE
+DEI,diverse learner,TRUE
+DEI,diverse people,TRUE
+DEI,diverse personnel,TRUE
+DEI,diverse postdoc,TRUE
+DEI,diverse predoc,TRUE
+DEI,diverse researcher,TRUE
+DEI,diverse respondent,TRUE
+DEI,diverse scholar,TRUE
+DEI,diverse scientist,TRUE
+DEI,diverse stem,TRUE
+DEI,diverse student,TRUE
+DEI,diverse talented,TRUE
+DEI,diverse team,TRUE
+DEI,diverse trainee,TRUE
+DEI,diverse undergraduate,TRUE
+DEI,diverse volunteer,TRUE
+DEI,diverse workforce,TRUE
+DEI,diversification workforce,TRUE
+DEI,diversify workforce,TRUE
+DEI,diversity inclusion,TRUE
+DEI,diversity leader,TRUE
+DEI,diversity program,TRUE
+DEI,diversity recruit,TRUE
+DEI,diversity stem,TRUE
+DEI,diversity supplement,TRUE
+DEI,embrace diversity,TRUE
+DEI,embraces diversity,TRUE
+DEI,embracing diversity,TRUE
+DEI,encourage diversity,TRUE
+DEI,encouraged diversity,TRUE
+DEI,encourages diversity,TRUE
+DEI,encouraging diversity,TRUE
+DEI,engage diverse,TRUE
+DEI,engage diversity,TRUE
+DEI,engagement diverse,TRUE
+DEI,engagement diversity,TRUE
+DEI,engaging diverse,TRUE
+DEI,engaging diversity,TRUE
+DEI,enhance diversity,TRUE
+DEI,enhanced diversity,TRUE
+DEI,enhances diversity,TRUE
+DEI,enhancing diversity,TRUE
+DEI,equit,FALSE
+DEI,ethnic diversity,TRUE
+DEI,ethnic equit,TRUE
+DEI,ethnic segregation,TRUE
+DEI,ethnically diverse,TRUE
+DEI,expand diversity,TRUE
+DEI,expanding diversity,TRUE
+DEI,expands diversity,TRUE
+DEI,faculty diversity,TRUE
+DEI,graduate diversity,TRUE
+DEI,graduates diversity,TRUE
+DEI,health equit,TRUE
+DEI,health inequit,TRUE
+DEI,hispanic serving,TRUE
+DEI,historically black,TRUE
+DEI,improve diversity,TRUE
+DEI,improved diversity,TRUE
+DEI,improves diversity,TRUE
+DEI,improving diversity,TRUE
+DEI,inclusion diversity,TRUE
+DEI,inclusiv,TRUE
+DEI,increase diversity,TRUE
+DEI,increased diversity,TRUE
+DEI,increases diversity,TRUE
+DEI,increasing diversity,TRUE
+DEI,increasingly diverse,TRUE
+DEI,inequit,FALSE
+DEI,justice,FALSE
+DEI,lack diversity,TRUE
+DEI,latinx,TRUE
+DEI,leadership diversity,TRUE
+DEI,leading diversity,TRUE
+DEI,member diversity,TRUE
+DEI,members diversity,TRUE
+DEI,minorit,FALSE
+DEI,monitor diversity,TRUE
+DEI,need diversity,TRUE
+DEI,office diversity,TRUE
+DEI,openness diversity,TRUE
+DEI,oppression,TRUE
+DEI,postdoc diversity,TRUE
+DEI,postdoctoral diversity,TRUE
+DEI,program diversity,TRUE
+DEI,progress diversity,TRUE
+DEI,promote diversity,TRUE
+DEI,promotes diversity,TRUE
+DEI,promoting diversity,TRUE
+DEI,promotion diversity,TRUE
+DEI,racial discrimination,TRUE
+DEI,racial diversity,TRUE
+DEI,racial equit,TRUE
+DEI,racial segregation,TRUE
+DEI,racially diverse,TRUE
+DEI,racism,TRUE
+DEI,racist,TRUE
+DEI,recruitment diversity,TRUE
+DEI,recruitment plan,TRUE
+DEI,residential segregation,TRUE
+DEI,scientists diversity,TRUE
+DEI,staff diversity,TRUE
+DEI,stem diversity,TRUE
+DEI,structural racism,TRUE
+DEI,student diversity,TRUE
+DEI,students diversity,TRUE
+DEI,support diversity,TRUE
+DEI,supported diversity,TRUE
+DEI,supporting diversity,TRUE
+DEI,supportive diversity,TRUE
+DEI,supports diversity,TRUE
+DEI,systemic racism,TRUE
+DEI,talent diversity,TRUE
+DEI,train diverse,TRUE
+DEI,training diverse,TRUE
+DEI,underrepresent,FALSE
+DEI,underrepresented group,TRUE
+DEI,underrepresented minorit,TRUE
+DEI,underrepresented population,TRUE
+DEI,underrepresented student,TRUE
+DEI,user diversity,TRUE
+DEI,values diversity,TRUE
+DEI,workforce diversification,TRUE
+DEI,workforce diversity,TRUE
+Gender,LGB,TRUE
+Gender,LGBT,TRUE
+Gender,SGM,TRUE
+Gender,assigned birth,TRUE
+Gender,assigned female birth,TRUE
+Gender,assigned male birth,TRUE
+Gender,birthing people,TRUE
+Gender,birthing person,TRUE
+Gender,gender,FALSE
+Gender,gender affirm,TRUE
+Gender,gender confirm,TRUE
+Gender,gender confusion,TRUE
+Gender,gender difference,TRUE
+Gender,gender disparity,TRUE
+Gender,gender dysphoria,TRUE
+Gender,gender equit,TRUE
+Gender,gender expression,TRUE
+Gender,gender fluid,TRUE
+Gender,gender identity,TRUE
+Gender,gender minorit,TRUE
+Gender,gender nonbinary,TRUE
+Gender,gender sex,TRUE
+Gender,genderqueer,TRUE
+Gender,lactating individual,TRUE
+Gender,lactating people,TRUE
+Gender,lactating person,TRUE
+Gender,neovagina,TRUE
+Gender,phalloplasty,TRUE
+Gender,pregnant individual,TRUE
+Gender,pregnant people,TRUE
+Gender,pregnant person,TRUE
+Gender,puberty blocker,TRUE
+Gender,queer,TRUE
+Gender,sex assigned,TRUE
+Gender,sex gender,TRUE
+Gender,sexual gender,TRUE
+Gender,sexual gender minorit,TRUE
+Gender,sexual minorit,TRUE
+Gender,transfeminine,TRUE
+Gender,transgender,TRUE
+Gender,transmasculine,TRUE
+Gender,transphob,TRUE
+Gender,transsexual,TRUE
+Gender,vaginoplasty,TRUE
+Climate Change,changing climate,TRUE
+Climate Change,climate change,TRUE
+Climate Change,climate crisis,TRUE
+Climate Change,climate justice,TRUE
+Climate Change,environmental justice,TRUE
+Climate Change,fossil fuel,TRUE
+Climate Change,global warming,TRUE
+Vaccine Hesitancy,accept vaccin,TRUE
+Vaccine Hesitancy,acceptance vaccin,TRUE
+Vaccine Hesitancy,refusal vaccin,TRUE
+Vaccine Hesitancy,refuse vaccin,TRUE
+Vaccine Hesitancy,vaccination acceptance,TRUE
+Vaccine Hesitancy,vaccination hesitan,TRUE
+Vaccine Hesitancy,vaccination refusal,TRUE
+Vaccine Hesitancy,vaccine acceptance,TRUE
+Vaccine Hesitancy,vaccine hesitan,TRUE
+Vaccine Hesitancy,vaccine refusal,TRUE
+Misinformation,disinform,TRUE
+Misinformation,malinform,TRUE
+Misinformation,misinform,TRUE

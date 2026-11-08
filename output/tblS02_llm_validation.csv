@@ -1,0 +1,9 @@
+Classifier,Cohen's kappa,Weighted kappa,Sensitivity,Specificity,PPV,NPV,F1,Balanced accuracy
+Claude Sonnet 5,0.78,0.75,0.82,0.94,0.92,0.88,0.87,0.88
+Claude Opus 4.8,0.72,0.68,0.78,0.93,0.89,0.85,0.83,0.85
+GPT-5.5,0.71,0.67,0.89,0.83,0.80,0.91,0.84,0.86
+GPT-5.4-mini,0.70,0.63,0.82,0.88,0.84,0.87,0.83,0.85
+GPT-5.4,0.63,0.67,0.70,0.91,0.86,0.80,0.77,0.81
+Claude Haiku 4.5,0.63,0.63,0.89,0.75,0.73,0.91,0.80,0.82
+Panel majority (6 models),0.75,0.70,0.85,0.90,0.86,0.89,0.85,0.87
+Human reviewers (inter-rater),0.72,0.66,—,—,—,—,—,—

@@ -1,0 +1,91 @@
+```{r}
+#| label: et2-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(readr)
+library(arrow)
+library(gt)
+library(here)
+source(here::here("code", "utils.R"))
+
+classifier_labels <- c(
+    claude_sonnet = "Claude Sonnet 5",
+    claude_opus = "Claude Opus 4.8",
+    claude_haiku = "Claude Haiku 4.5",
+    codex_gpt55 = "GPT-5.5",
+    codex_gpt54 = "GPT-5.4",
+    codex_gpt54mini = "GPT-5.4-mini",
+    panel_majority = "Panel majority (6 models)"
+)
+
+classifier_df <- arrow::read_parquet(
+    here::here("data", "validation_classifier.parquet")
+)
+human_kappa_df <- arrow::read_parquet(
+    here::here("data", "validation_human_kappa.parquet")
+)
+```
+
+```{r}
+#| label: et2-compute-and-save
+## Single models sorted by binary agreement, then the ensemble.
+singles <- classifier_df |>
+    dplyr::filter(scope != "panel_majority") |>
+    dplyr::arrange(dplyr::desc(kappa_strict))
+panel <- classifier_df |> dplyr::filter(scope == "panel_majority")
+ordered_df <- dplyr::bind_rows(singles, panel)
+
+display_df <- ordered_df |>
+    dplyr::transmute(
+        Classifier = classifier_labels[scope],
+        `Cohen's kappa` = format_2dp(kappa_strict),
+        `Weighted kappa` = format_2dp(wkappa_ordinal),
+        Sensitivity = format_2dp(sensitivity),
+        Specificity = format_2dp(specificity),
+        PPV = format_2dp(ppv),
+        NPV = format_2dp(npv),
+        F1 = format_2dp(f1),
+        `Balanced accuracy` = format_2dp(balanced_accuracy)
+    )
+
+## Human inter-rater reliability of the reference standard (populates once the
+## second coder's labels are added and script 20 re-runs).
+human_row <- tibble::tibble(
+    Classifier = "Human reviewers (inter-rater)",
+    `Cohen's kappa` = if (nrow(human_kappa_df)) {
+        format_2dp(mean(human_kappa_df$binary_kappa))
+    } else {
+        "—"
+    },
+    `Weighted kappa` = if (nrow(human_kappa_df)) {
+        format_2dp(mean(human_kappa_df$wkappa))
+    } else {
+        "—"
+    },
+    Sensitivity = "—",
+    Specificity = "—",
+    PPV = "—",
+    NPV = "—",
+    F1 = "—",
+    `Balanced accuracy` = "—"
+)
+
+display_df <- dplyr::bind_rows(display_df, human_row)
+readr::write_csv(display_df, here::here("output", "tblS02_llm_validation.csv"))
+```
+
+```{r}
+#| label: et2-render
+display_df |>
+    gt::gt() |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(rows = 1)
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+Agreement between each large language model classifier and the human reference standard validation sample of 400 grants. Cohen's kappa is unweighted agreement on the binary contrast (clearly on-topic vs not); weighted kappa is the quadratic-weighted three-level contrast (off-topic, borderline, on-topic).  Claude Sonnet 5 is the deployed classifier (bold). The human reviewers row reports agreement between the two human coders on the same sample.

@@ -1,0 +1,98 @@
+```{r}
+#| label: et3-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(readr)
+library(arrow)
+library(gt)
+library(here)
+
+aligned_df <- arrow::read_parquet(
+    here::here("data", "validation_labels_aligned.parquet")
+)
+```
+
+```{r}
+#| label: et3-compute-and-save
+three_level_labels <- c(
+    on_topic = "On-topic",
+    borderline = "Borderline",
+    not_on_topic = "Off-topic"
+)
+binary_labels <- c("On-topic", "Not on-topic")
+to_binary <- function(x) {
+    ifelse(x == "on_topic", "On-topic", "Not on-topic")
+}
+
+## Rows = deployed classifier (Claude Sonnet 5); columns = human reference.
+margin_df <- function(count_table, stub) {
+    margined <- stats::addmargins(count_table)
+    dimnames(margined)[[1]][nrow(margined)] <- "Total"
+    dimnames(margined)[[2]][ncol(margined)] <- "Total"
+    result_df <- as.data.frame.matrix(margined)
+    result_df <- tibble::rownames_to_column(result_df, stub)
+    result_df
+}
+
+table_3way <- table(
+    factor(three_level_labels[aligned_df$claude_sonnet], three_level_labels),
+    factor(three_level_labels[aligned_df$human_consensus], three_level_labels)
+)
+table_binary <- table(
+    factor(to_binary(aligned_df$claude_sonnet), binary_labels),
+    factor(to_binary(aligned_df$human_consensus), binary_labels)
+)
+
+confusion_3way <- margin_df(table_3way, "Claude Sonnet 5")
+confusion_binary <- margin_df(table_binary, "Claude Sonnet 5")
+
+readr::write_csv(
+    confusion_3way,
+    here::here("output", "tblS03_confusion_3way.csv")
+)
+readr::write_csv(
+    confusion_binary,
+    here::here("output", "tblS03_confusion_binary.csv")
+)
+```
+
+**A. Three-level classification**
+
+```{r}
+#| label: et3-render-3way
+confusion_3way |>
+    gt::gt() |>
+    gt::tab_spanner(
+        label = "Human reference standard",
+        columns = -1
+    ) |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_borders(sides = "bottom", weight = gt::px(1)),
+        locations = gt::cells_body(rows = nrow(confusion_3way) - 1)
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+**B. Binary classification (clearly on-topic vs not)**
+
+```{r}
+#| label: et3-render-binary
+confusion_binary |>
+    gt::gt() |>
+    gt::tab_spanner(
+        label = "Human reference standard",
+        columns = -1
+    ) |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_borders(sides = "bottom", weight = gt::px(1)),
+        locations = gt::cells_body(rows = nrow(confusion_binary) - 1)
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+Cross-classification of the deployed classifier (Claude Sonnet 5) against the human reference standard in the 400-grant validation sample. Rows are the classifier's label, columns the human label, and diagonal cells agreements. Panel A shows the three-level contrast (off-topic, borderline, on-topic); Panel B the binary contrast (on-topic vs not).

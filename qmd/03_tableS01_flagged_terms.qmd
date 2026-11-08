@@ -1,0 +1,74 @@
+```{r}
+#| label: et1-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(readr)
+library(gt)
+library(here)
+source(here::here("code", "utils.R"))
+
+terms_df <- readr::read_csv(
+    here::here("data", "flagged_terms_2025.csv"),
+    show_col_types = FALSE
+)
+```
+
+```{r}
+#| label: et1-compute-and-save
+## Hard-coded category order (matches utils.R::return_category_labels(), the
+## single source of the category set, and scripts 15/17/22). Do NOT derive
+## from return_category_labels() here: its keys differ from the CSV's
+## display labels.
+cat_levels <- c(
+    "DEI",
+    "Gender",
+    "Climate Change",
+    "Vaccine Hesitancy",
+    "Misinformation"
+)
+
+## The high-precision subset drops these low-precision bare stems (mirrors
+## LOWPREC in code/08_flag_terms.R, the source of truth). Assert they still
+## exist so a renamed stem fails loudly rather than silently mislabeling.
+LOWPREC <- c(
+    "gender",
+    "equit",
+    "inequit",
+    "minorit",
+    "underrepresent",
+    "justice"
+)
+stopifnot(all(LOWPREC %in% terms_df$term))
+
+terms_table <- terms_df |>
+    dplyr::transmute(
+        Category = factor(category, levels = cat_levels),
+        Term = term,
+        high_precision = !(term %in% LOWPREC)
+    ) |>
+    dplyr::arrange(Category, Term)
+
+readr::write_csv(terms_table, here::here("output", "tblS01_flagged_terms.csv"))
+
+## One row per category, all terms joined with "; "; the low-precision bare
+## stems excluded from the high-precision subset are marked with a dagger.
+terms_display <- terms_table |>
+    dplyr::mutate(
+        Term = dplyr::if_else(high_precision, Term, paste0(Term, " †"))
+    ) |>
+    dplyr::group_by(Category) |>
+    dplyr::summarize(Terms = paste(Term, collapse = "; "), .groups = "drop") |>
+    dplyr::arrange(Category)
+```
+
+```{r}
+#| label: et1-render
+terms_display |>
+    gt::gt() |>
+    gt::cols_align(align = "left", columns = dplyr::everything()) |>
+    gt::cols_width(Category ~ gt::pct(18), Terms ~ gt::pct(82)) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+The full list of 235 disfavored terms, grouped by category. The dagger (†) marks the six low-precision word stems dropped from the high-precision subset. One category label was corrected from the source's "Vaccine Heistancy" to "Vaccine Hesitancy".

@@ -1,0 +1,58 @@
+data_raw/*
+!data_raw/README.md
+!data_raw/flagged_terms/
+
+*.arrow
+*.feather
+*.duckdb
+*.sqlite
+*.db
+
+data/grant_text.parquet
+data/grant_text_segments.parquet
+lit/**
+manuscript/**
+
+
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Rdata
+.Ruserdata
+.Renviron
+*_cache/
+*-Ex.R
+
+# Quarto / knitr artifacts
+.quarto/
+_freeze/
+*_files/
+*.utf8.md
+*.knit.md
+**README.html
+
+# Secrets
+code/secrets.R
+.env
+.env.local
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+
+# Logs / temp
+*.log
+*.tmp
+
+# Office temporaries
+~$*.doc*
+~$*.xls*
+~$*.ppt*
+
+/.quarto/
+**/*.quarto_ipynb
+
+# SDR deposit staging (large; deposited separately)
+sdr_deposit/

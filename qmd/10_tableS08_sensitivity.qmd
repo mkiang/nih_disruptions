@@ -1,0 +1,212 @@
+```{r}
+#| label: et5-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(purrr)
+library(fixest)
+library(arrow)
+library(readr)
+library(gt)
+library(here)
+
+anchor_models <- readRDS(
+    here::here("data", "model_objects", "sens_anchor.rds")
+)
+exposure_models <- readRDS(
+    here::here("data", "model_objects", "sens_exposure.rds")
+)
+clustering_models <- readRDS(
+    here::here("data", "model_objects", "sens_clustering.rds")
+)
+analytic_df <- arrow::read_parquet(
+    here::here("data", "analytic_sample.parquet")
+)
+```
+
+```{r}
+#| label: et5-compute-and-save
+critical_value <- stats::qnorm(0.975)
+
+## Family display labels; keys match the figure (code 40) and the cached fits.
+family_labels <- c(
+    exposure = "Exposure definition",
+    threshold = "Outcome definition",
+    selection = "At-risk selection",
+    anchor = "Exposure anchor",
+    variance = "Cluster-level (robust standard errors)"
+)
+
+specs <- tibble::tribble(
+    ~family, ~key, ~label, ~primary, ~flagcol,
+    "anchor", "recent", "Most recent pre-2025 segment", TRUE, "fl_noidx_any",
+    "anchor", "first", "First observed segment", FALSE, "fl_noidx_any_first",
+    "exposure", "primary", "Investigator text only", TRUE, "fl_noidx_any",
+    "exposure", "title", "Title only", FALSE, "fl_title_any",
+    "exposure", "idxonly", "NIH index terms only", FALSE, NA,
+    "exposure", "full", "All text", FALSE, "fl_full_any",
+    "exposure", "hiprec", "High precision terms only", FALSE, "fl_hiprec_any",
+    "exposure", "dei", "DEI terms only", FALSE, "fl_prim_DEI",
+    "variance", "core (primary)", "Grant", TRUE, "fl_noidx_any",
+    "variance", "IC", "NIH Institute/Center", FALSE, "fl_noidx_any",
+    "variance", "program officer", "Program officer", FALSE, "fl_noidx_any",
+    "variance", "heteroskedastic (HC1)", "Unclustered", FALSE, "fl_noidx_any"
+)
+
+extract_estimate <- function(model, term) {
+    coef_row <- model$coeftable[term, c("Estimate", "Std. Error")]
+    c(
+        est = 100 * coef_row[["Estimate"]],
+        se = 100 * coef_row[["Std. Error"]],
+        n = model$nobs
+    )
+}
+
+pull_estimate <- function(family, key) {
+    switch(family,
+        anchor = extract_estimate(anchor_models[[key]]$pooled, "fA:post"),
+        exposure = extract_estimate(exposure_models[[key]], "fX:post"),
+        variance = extract_estimate(clustering_models[[key]], "flag01:post")
+    )
+}
+
+## Treated (flagged) vs control (unflagged) counts per specification, matching
+## each fit's estimation sample. idxonly isolates index-term-only matches
+## against a clean comparison set (the same recipe as 13_test_exposure_*).
+count_split <- function(family, key, flagcol) {
+    sample_df <- if (family == "exposure" && key == "idxonly") {
+        analytic_df |>
+            dplyr::mutate(fl = fl_prim_any & !fl_noidx_any) |>
+            dplyr::filter(fl | !fl_full_any)
+    } else {
+        analytic_df |> dplyr::mutate(fl = .data[[flagcol]])
+    }
+    c(treated = sum(sample_df$fl), control = sum(!sample_df$fl))
+}
+
+estimates_df <- specs |>
+    dplyr::mutate(
+        est = NA_real_,
+        se = NA_real_,
+        treated = NA_real_,
+        control = NA_real_
+    )
+for (i in seq_len(nrow(estimates_df))) {
+    est_vec <- pull_estimate(estimates_df$family[i], estimates_df$key[i])
+    split_counts <- count_split(
+        estimates_df$family[i],
+        estimates_df$key[i],
+        estimates_df$flagcol[i]
+    )
+    estimates_df$est[i] <- est_vec[["est"]]
+    estimates_df$se[i] <- est_vec[["se"]]
+    estimates_df$treated[i] <- split_counts[["treated"]]
+    estimates_df$control[i] <- split_counts[["control"]]
+    stopifnot(
+        split_counts[["treated"]] + split_counts[["control"]] == est_vec[["n"]]
+    )
+}
+
+estimates_df <- estimates_df |>
+    dplyr::mutate(
+        did = sprintf(
+            "%+.1f (%.1f to %.1f)",
+            est,
+            est - critical_value * se,
+            est + critical_value * se
+        ),
+        flagged_n = formatC(treated, format = "d", big.mark = ","),
+        unflagged_n = formatC(control, format = "d", big.mark = ","),
+        row_label = dplyr::if_else(primary, paste0(label, " (primary)"), label)
+    )
+
+## Extended-review families (thresholds, at-risk selection); estimates and
+## per-sample flagged/unflagged counts come from code 15.
+ext_labels <- tibble::tribble(
+    ~family, ~spec, ~label, ~primary,
+    "threshold", "gt30", ">30 days", TRUE,
+    "threshold", "gt45", ">45 days", FALSE,
+    "threshold", "gt60", ">60 days", FALSE,
+    "threshold", "gt90", ">90 days", FALSE,
+    "selection", "primary", "Issued contiguous continuations", TRUE,
+    "selection", "recode", "Non-contiguous recoded as late", FALSE,
+    "selection", "due_date",
+    "Delay measured from the end of the previous budget period", FALSE
+)
+ext_estimates <- arrow::read_parquet(
+    here::here("data", "sens_extended_robustness.parquet")
+) |>
+    dplyr::filter(group == "flagged") |>
+    dplyr::select(family, spec, pp, lower, upper, treated, control, baseline) |>
+    dplyr::right_join(ext_labels, by = c("family", "spec")) |>
+    dplyr::mutate(
+        label = dplyr::case_when(
+            family == "threshold" & spec == "gt30" ~
+                sprintf("%s (baseline rate: %.1f%%)", label, 100 * baseline),
+            family == "threshold" ~ sprintf("%s (%.1f%%)", label, 100 * baseline),
+            TRUE ~ label
+        ),
+        did = sprintf("%+.1f (%.1f to %.1f)", pp, lower, upper),
+        flagged_n = formatC(treated, format = "d", big.mark = ","),
+        unflagged_n = formatC(control, format = "d", big.mark = ","),
+        row_label = dplyr::if_else(primary, paste0(label, " (primary)"), label)
+    ) |>
+    dplyr::select(family, row_label, did, flagged_n, unflagged_n, primary)
+estimates_df <- dplyr::bind_rows(estimates_df, ext_estimates)
+
+## Interleave a bold family header ahead of each family's variants.
+display_df <- purrr::map(names(family_labels), function(family_key) {
+    header_row <- tibble::tibble(
+        Specification = family_labels[[family_key]],
+        `DiD, pp (95% CI)` = "",
+        `Flagged, n` = "",
+        `Not flagged, n` = "",
+        typ = "header",
+        is_primary = FALSE
+    )
+    body_rows <- estimates_df |>
+        dplyr::filter(family == family_key) |>
+        dplyr::transmute(
+            Specification = row_label,
+            `DiD, pp (95% CI)` = did,
+            `Flagged, n` = flagged_n,
+            `Not flagged, n` = unflagged_n,
+            typ = "level",
+            is_primary = primary
+        )
+    dplyr::bind_rows(header_row, body_rows)
+}) |>
+    purrr::list_rbind()
+
+readr::write_csv(
+    dplyr::select(display_df, -typ, -is_primary),
+    here::here("output", "tblS08_sensitivity.csv")
+)
+```
+
+```{r}
+#| label: et5-render
+## Word drops gt's text indent, so the nesting lives in the label. Applied
+## here rather than upstream to keep the exhibit CSV free of padding.
+display_df |>
+    dplyr::mutate(
+        Specification = dplyr::if_else(
+            typ == "level",
+            paste0("\u00a0\u00a0\u00a0", Specification),
+            Specification
+        )
+    ) |>
+    dplyr::select(-typ, -is_primary) |>
+    gt::gt() |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(
+            rows = which(display_df$typ == "header" | display_df$is_primary)
+        )
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+The difference-in-differences coefficient (percentage points, 95% CI) under alternative exposure definitions, outcome definitions, at-risk-selection rules, exposure anchors, and cluster-robust variance estimators, with the primary specification (bold) in each family. Outcome-definition rows report in parentheses the marginal (baseline) rate of continuations issued that late. In the cluster-robust family the point estimate is invariant and only the interval width changes; "Unclustered" uses heteroskedasticity-robust (HC1) standard errors.

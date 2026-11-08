@@ -1,0 +1,85 @@
+row,col,wkappa,diag,txt
+"GPT-
+5.4-mini","Claude
+Opus 4.8",0.8262135969777977,FALSE,grey15
+GPT-5.4,"Claude
+Opus 4.8",0.8630683082400059,FALSE,white
+GPT-5.5,"Claude
+Opus 4.8",0.8221381443203367,FALSE,grey15
+"Claude
+Haiku 4.5","Claude
+Opus 4.8",0.7640758819217223,FALSE,grey15
+"Claude
+Sonnet 5","Claude
+Opus 4.8",0.8825141612394933,FALSE,white
+"Claude
+Opus 4.8","Claude
+Opus 4.8",0.8973736322889895,TRUE,white
+"GPT-
+5.4-mini","Claude
+Sonnet 5",0.8084546697564035,FALSE,grey15
+GPT-5.4,"Claude
+Sonnet 5",0.8824899110030199,FALSE,white
+GPT-5.5,"Claude
+Sonnet 5",0.8201528618850893,FALSE,grey15
+"Claude
+Haiku 4.5","Claude
+Sonnet 5",0.7764033352577633,FALSE,grey15
+"Claude
+Sonnet 5","Claude
+Sonnet 5",0.8843665323499799,TRUE,white
+"Claude
+Opus 4.8","Claude
+Sonnet 5",0.8825141612394933,FALSE,white
+"GPT-
+5.4-mini","Claude
+Haiku 4.5",0.8177996174062159,FALSE,grey15
+GPT-5.4,"Claude
+Haiku 4.5",0.7533747855078325,FALSE,grey15
+GPT-5.5,"Claude
+Haiku 4.5",0.8522786089699278,FALSE,white
+"Claude
+Haiku 4.5","Claude
+Haiku 4.5",0.8146008668223386,TRUE,grey15
+"Claude
+Sonnet 5","Claude
+Haiku 4.5",0.7764033352577633,FALSE,grey15
+"Claude
+Opus 4.8","Claude
+Haiku 4.5",0.7640758819217223,FALSE,grey15
+"GPT-
+5.4-mini",GPT-5.5,0.8521089760399861,FALSE,white
+GPT-5.4,GPT-5.5,0.8238816186287332,FALSE,grey15
+GPT-5.5,GPT-5.5,0.9209362375083182,TRUE,white
+"Claude
+Haiku 4.5",GPT-5.5,0.8522786089699278,FALSE,white
+"Claude
+Sonnet 5",GPT-5.5,0.8201528618850893,FALSE,grey15
+"Claude
+Opus 4.8",GPT-5.5,0.8221381443203367,FALSE,grey15
+"GPT-
+5.4-mini",GPT-5.4,0.8219525778053848,FALSE,grey15
+GPT-5.4,GPT-5.4,0.8397347922121876,TRUE,grey15
+GPT-5.5,GPT-5.4,0.8238816186287332,FALSE,grey15
+"Claude
+Haiku 4.5",GPT-5.4,0.7533747855078325,FALSE,grey15
+"Claude
+Sonnet 5",GPT-5.4,0.8824899110030199,FALSE,white
+"Claude
+Opus 4.8",GPT-5.4,0.8630683082400059,FALSE,white
+"GPT-
+5.4-mini","GPT-
+5.4-mini",0.7739893910236367,TRUE,grey15
+GPT-5.4,"GPT-
+5.4-mini",0.8219525778053848,FALSE,grey15
+GPT-5.5,"GPT-
+5.4-mini",0.8521089760399861,FALSE,white
+"Claude
+Haiku 4.5","GPT-
+5.4-mini",0.8177996174062159,FALSE,grey15
+"Claude
+Sonnet 5","GPT-
+5.4-mini",0.8084546697564035,FALSE,grey15
+"Claude
+Opus 4.8","GPT-
+5.4-mini",0.8262135969777977,FALSE,grey15

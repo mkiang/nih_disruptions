@@ -1,0 +1,64 @@
+```{r}
+#| label: et6-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(arrow)
+library(readr)
+library(gt)
+library(here)
+source(here::here("code", "utils.R"))
+
+gap_df <- arrow::read_parquet(here::here("data", "cohort_flagged.parquet")) |>
+    dplyr::filter(
+        issued_cont, has_text, !is.na(gap),
+        is_primary_mech(activity), cohort_year >= 2013
+    ) |>
+    dplyr::select(cohort_year, gap)
+```
+
+```{r}
+#| label: et6-compute-and-save
+## Unconditional gap distribution over ALL issued continuations that year
+## (gap = next_noa - next_bstart; positive = days late). Save numeric first.
+summary_df <- gap_df |>
+    dplyr::group_by(year = cohort_year) |>
+    dplyr::summarize(
+        n = dplyr::n(),
+        med = stats::median(gap),
+        q25 = stats::quantile(gap, 0.25, names = FALSE),
+        q75 = stats::quantile(gap, 0.75, names = FALSE),
+        mean = mean(gap),
+        sd = stats::sd(gap),
+        .groups = "drop"
+    ) |>
+    dplyr::arrange(year)
+
+readr::write_csv(
+    summary_df,
+    here::here("output", "tblS04_gap_distribution.csv")
+)
+```
+
+```{r}
+#| label: et6-render
+display_df <- summary_df |>
+    dplyr::transmute(
+        Year = year,
+        N = format_count(n),
+        `Median (IQR)` = format_iqr(med, q25, q75),
+        `Mean (SD)` = format_mean_sd(mean, sd)
+    )
+
+display_df |>
+    gt::gt() |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(rows = Year == 2025)
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+Distribution of the funding gap (in days) across all issued noncompeting continuations, by cohort year (the calendar year of the scheduled due date). Positive values indicate days late.

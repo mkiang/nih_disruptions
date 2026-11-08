@@ -1,0 +1,33 @@
+kind,label,n_segments,n_grants
+stage,"NIH award segments, FY2012-2026",906152,244413
+stage,Analyzable segments,753730,244366
+stage,At-risk segments (continuation due next),463136,175754
+stage,Individual-investigator grants (R/K/DP),346122,131735
+stage,Issued continuations (contiguous),343539,131303
+stage,Analytic sample,337371,130806
+split,Flagged vocabulary,20578,8538
+split,Not flagged,316793,122268
+exclusion_total,Duplicated or missing data,152422,4870
+exclusion_reason,multi-component rows collapsed to parent,85804,4615
+exclusion_reason,missing project-end date,66618,3287
+exclusion_total,Not at risk of a due continuation,290594,241960
+exclusion_reason,"final budget period, no continuation due",249626,215738
+exclusion_reason,continuation not yet due by pull date,32216,32197
+exclusion_reason,first funded FY2025 or later,6849,6849
+exclusion_reason,superseded by a competing award,1895,1717
+exclusion_reason,continuation due before FY2012,8,8
+exclusion_total,Non-primary mechanism,117014,44019
+exclusion_reason,"training, fellowship, meeting",58698,24067
+exclusion_reason,"other cooperative agreement, U",15935,4959
+exclusion_reason,U01 cooperative agreement,15590,4860
+exclusion_reason,"center, P series",13345,2934
+exclusion_reason,SBIR / STTR,6299,4911
+exclusion_reason,"other mechanisms, R24/R50/S/G",5131,1870
+exclusion_reason,"institutional career, K12/KL2",2016,418
+exclusion_total,No contiguous continuation by pull date,2583,2509
+exclusion_reason,"never issued, no later segment",1342,1342
+exclusion_reason,"later Type-5 issued, non-contiguous, >60 days",1241,1177
+exclusion_total,Not in analytic sample,6168,6144
+exclusion_reason,continuation due before 2013,1370,1370
+exclusion_reason,<30 days of follow-up after budget start,4704,4704
+exclusion_reason,no administering program official on record,94,77

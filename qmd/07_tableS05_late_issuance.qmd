@@ -1,0 +1,86 @@
+```{r}
+#| label: et7-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(arrow)
+library(readr)
+library(gt)
+library(here)
+source(here::here("code", "utils.R"))
+
+gap_df <- arrow::read_parquet(here::here("data", "cohort_flagged.parquet")) |>
+    dplyr::filter(
+        issued_cont, has_text, !is.na(gap),
+        is_primary_mech(activity), cohort_year >= 2013
+    ) |>
+    dplyr::select(cohort_year, gap)
+```
+
+```{r}
+#| label: et7-compute-and-save
+## "% late" is the share exceeding the threshold. Median (IQR), n, and Mean (SD)
+## describe the delay in days AMONG the continuations past that threshold
+## (conditional on being late), so the >30 and >90 blocks describe different
+## subsets. Save the numeric table before formatting.
+summary_df <- gap_df |>
+    dplyr::group_by(year = cohort_year) |>
+    dplyr::summarize(
+        n = dplyr::n(),
+        pct_gt30 = 100 * mean(gap > 30),
+        n_gt30 = sum(gap > 30),
+        med_gt30 = stats::median(gap[gap > 30]),
+        q25_gt30 = stats::quantile(gap[gap > 30], 0.25, names = FALSE),
+        q75_gt30 = stats::quantile(gap[gap > 30], 0.75, names = FALSE),
+        mean_gt30 = mean(gap[gap > 30]),
+        sd_gt30 = stats::sd(gap[gap > 30]),
+        pct_gt90 = 100 * mean(gap > 90),
+        n_gt90 = sum(gap > 90),
+        med_gt90 = stats::median(gap[gap > 90]),
+        q25_gt90 = stats::quantile(gap[gap > 90], 0.25, names = FALSE),
+        q75_gt90 = stats::quantile(gap[gap > 90], 0.75, names = FALSE),
+        mean_gt90 = mean(gap[gap > 90]),
+        sd_gt90 = stats::sd(gap[gap > 90]),
+        .groups = "drop"
+    ) |>
+    dplyr::arrange(year)
+
+readr::write_csv(summary_df, here::here("output", "tblS05_late_issuance.csv"))
+```
+
+```{r}
+#| label: et7-render
+display_df <- summary_df |>
+    dplyr::transmute(
+        Year = year,
+        N = format_count(n),
+        `% late` = format_percent(pct_gt30),
+        `Median (IQR) days late` = format_iqr(med_gt30, q25_gt30, q75_gt30),
+        n = format_count(n_gt30),
+        `Mean (SD) days late` = format_mean_sd(mean_gt30, sd_gt30),
+        `% late ` = format_percent(pct_gt90),
+        `Median (IQR) days late ` = format_iqr(med_gt90, q25_gt90, q75_gt90),
+        `n ` = format_count(n_gt90),
+        `Mean (SD) days late ` = format_mean_sd(mean_gt90, sd_gt90)
+    )
+
+display_df |>
+    gt::gt() |>
+    gt::tab_spanner(label = ">30 days late", columns = 3:6) |>
+    gt::tab_spanner(label = ">90 days late", columns = 7:10) |>
+    gt::cols_label(
+        `% late ` = "% late",
+        `Median (IQR) days late ` = "Median (IQR) days late",
+        `n ` = "n",
+        `Mean (SD) days late ` = "Mean (SD) days late"
+    ) |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(rows = Year == 2025)
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+Late issuance of noncompeting continuations, by cohort year (the calendar year of the scheduled due date). '% late' is the share exceeding each lateness threshold; Median (IQR) and Mean (SD) summarize the delay among continuations past that threshold.

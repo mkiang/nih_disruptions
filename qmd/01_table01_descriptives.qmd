@@ -1,0 +1,225 @@
+```{r}
+#| label: setup-table1
+#| include: false
+## No YAML here so this file can be {{< include >}}d into the manuscript.
+## Render standalone with quarto render qmd/01_table01_descriptives.qmd --to html
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(tidyverse)
+library(here)
+library(gt)
+library(arrow)
+source(here::here("code", "utils.R"))
+
+topic_labels <- arrow::read_parquet(
+    here::here("data", "topic_labels.parquet")
+) |>
+    dplyr::select(core = row_id, topic_label = label)
+
+continuation_segments <- arrow::read_parquet(
+    here::here("data", "analytic_sample.parquet")
+) |>
+    dplyr::left_join(topic_labels, by = "core") |>
+    dplyr::mutate(
+        is_flagged = fl_noidx_any,
+        budget_period = dplyr::if_else(
+            budget_year >= 2025, "2025-2026", "2013-2024"
+        ),
+        mechanism = dplyr::case_when(
+            activity == "R01" ~ "R01",
+            grepl("^R", activity) ~ "Other research R",
+            grepl("^K", activity) ~ "Individual K",
+            grepl("^DP", activity) ~ "DP"
+        ),
+        topic_group = dplyr::case_when(
+            !is_flagged ~ NA_character_,
+            topic_label == "on_topic" ~ "On-topic",
+            .default = "Not on-topic"
+        )
+    )
+
+grant_level <- continuation_segments |>
+    dplyr::group_by(core) |>
+    dplyr::summarize(
+        is_flagged = dplyr::first(is_flagged),
+        topic_group = dplyr::first(topic_group),
+        n_segments = dplyr::n(),
+        annual_award = stats::median(amount, na.rm = TRUE),
+        mechanism = mechanism[which.max(budget_year)],
+        ic = ic[which.max(budget_year)],
+        has_post = any(budget_year >= 2025),
+        .groups = "drop"
+    )
+
+institute_order <- grant_level |>
+    dplyr::count(ic, sort = TRUE) |>
+    dplyr::pull(ic)
+
+flagged_grants <- dplyr::filter(grant_level, is_flagged)
+unflagged_grants <- dplyr::filter(grant_level, !is_flagged)
+n_overall <- nrow(grant_level)
+n_flagged <- nrow(flagged_grants)
+n_unflagged <- nrow(unflagged_grants)
+n_segments_total <- nrow(continuation_segments)
+```
+
+```{r}
+#| label: build-table1
+indent_level <- strrep(intToUtf8(160), 4)
+
+format_count_percent <- function(count, denominator) {
+    sprintf("%s (%.1f)", format_count(count), 100 * count / denominator)
+}
+
+count_levels <- function(grants, variable, levels) {
+    as.integer(table(factor(grants[[variable]], levels = levels)))
+}
+
+build_categorical_block <- function(variable, levels, section_title) {
+    dplyr::bind_rows(
+        tibble::tibble(
+            characteristic = section_title,
+            overall = "",
+            flagged = "",
+            unflagged = "",
+            row_type = "header"
+        ),
+        tibble::tibble(
+            characteristic = paste0(indent_level, levels),
+            overall = format_count_percent(
+                count_levels(grant_level, variable, levels), n_overall
+            ),
+            flagged = format_count_percent(
+                count_levels(flagged_grants, variable, levels), n_flagged
+            ),
+            unflagged = format_count_percent(
+                count_levels(unflagged_grants, variable, levels), n_unflagged
+            ),
+            row_type = "level"
+        )
+    )
+}
+
+summarize_mean_sd <- function(values) {
+    sprintf("%.1f (%.1f)", mean(values), stats::sd(values))
+}
+
+summarize_award_amount <- function(amounts) {
+    quartiles <- stats::quantile(
+        amounts, c(0.25, 0.5, 0.75),
+        na.rm = TRUE, names = FALSE
+    )
+    sprintf(
+        "%s (%s-%s)",
+        format_count(quartiles[2]),
+        format_count(quartiles[1]),
+        format_count(quartiles[3])
+    )
+}
+
+segments_per_grant_row <- tibble::tibble(
+    characteristic = "Continuation segments per grant, mean (SD)",
+    overall = summarize_mean_sd(grant_level$n_segments),
+    flagged = summarize_mean_sd(flagged_grants$n_segments),
+    unflagged = summarize_mean_sd(unflagged_grants$n_segments),
+    row_type = "level"
+)
+
+award_amount_row <- tibble::tibble(
+    characteristic = "Annual award, $, median (IQR)",
+    overall = summarize_award_amount(grant_level$annual_award),
+    flagged = summarize_award_amount(flagged_grants$annual_award),
+    unflagged = summarize_award_amount(unflagged_grants$annual_award),
+    row_type = "level"
+)
+
+continuation_2025_row <- tibble::tibble(
+    characteristic = "Continuation due January 2025 to June 2026, No. (%)",
+    overall = format_count_percent(sum(grant_level$has_post), n_overall),
+    flagged = format_count_percent(sum(flagged_grants$has_post), n_flagged),
+    unflagged = format_count_percent(sum(unflagged_grants$has_post), n_unflagged),
+    row_type = "level"
+)
+
+topic_block <- dplyr::bind_rows(
+    tibble::tibble(
+        characteristic = "Topic among flagged grants, No. (%)",
+        overall = "",
+        flagged = "",
+        unflagged = "",
+        row_type = "header"
+    ),
+    tibble::tibble(
+        characteristic = paste0(indent_level, c("On-topic", "Not on-topic")),
+        overall = "—",
+        flagged = format_count_percent(
+            count_levels(
+                flagged_grants, "topic_group", c("On-topic", "Not on-topic")
+            ),
+            n_flagged
+        ),
+        unflagged = "—",
+        row_type = "level"
+    )
+)
+
+table_rows <- dplyr::bind_rows(
+    segments_per_grant_row,
+    award_amount_row,
+    build_categorical_block(
+        "mechanism", c("R01", "Other research R", "Individual K", "DP"),
+        "Mechanism, No. (%)"
+    ),
+    build_categorical_block(
+        "ic",
+        institute_order,
+        "NIH Institute/Center, No. (%)"
+    ),
+    continuation_2025_row,
+    topic_block
+)
+
+table_display <- table_rows |>
+    dplyr::select(characteristic, overall, flagged, unflagged) |>
+    dplyr::rename(
+        Characteristic = characteristic,
+        `Overall` = overall,
+        `Flagged vocabulary` = flagged,
+        `Not flagged` = unflagged
+    )
+readr::write_csv(table_display, here::here("output", "tbl01_descriptives.csv"))
+```
+
+```{r}
+#| label: render-table1
+header_rows <- which(table_rows$row_type == "header")
+
+gt::gt(table_display) |>
+    gt::cols_label(
+        Overall = gt::md(
+            sprintf("**Overall**<br>(N = %s)", format_count(n_overall))
+        ),
+        `Flagged vocabulary` = gt::md(
+            sprintf(
+                "**Flagged vocabulary**<br>(n = %s)",
+                format_count(n_flagged)
+            )
+        ),
+        `Not flagged` = gt::md(
+            sprintf("**Not flagged**<br>(n = %s)", format_count(n_unflagged))
+        )
+    ) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(rows = header_rows)
+    ) |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_source_note(gt::md(
+        sprintf(
+            "Rows describe unique grants; the %s grants comprise %s continuation segments (grant-years), the analytic observations. Percentages are column percentages, so each cell is the share of that column's grants rather than of that row's category; the flagged-vocabulary share within each institute or center is reported in %s. Abbreviations: IQR, interquartile range; NIH, National Institutes of Health; SD, standard deviation.",
+            format_count(n_overall),
+            format_count(n_segments_total),
+            return_etable("ic_variation")
+        )
+    ))
+```

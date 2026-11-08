@@ -1,0 +1,25 @@
+Specification,"DiD, pp (95% CI)","Flagged, n","Not flagged, n"
+Exposure definition,,,
+Investigator text only (primary),+12.9 (11.3 to 14.6),"20,578","316,793"
+Title only,+16.7 (13.0 to 20.4),"2,755","334,616"
+NIH index terms only,+9.5 (7.3 to 11.6),"13,211","303,582"
+All text,+12.5 (11.1 to 13.8),"33,789","303,582"
+High precision terms only,+15.6 (13.8 to 17.5),"14,572","322,799"
+DEI terms only,+13.2 (11.7 to 14.7),"22,772","314,599"
+Outcome definition,,,
+>30 days (baseline rate: 6.5%) (primary),+12.9 (11.3 to 14.6),"20,578","316,793"
+>45 days (3.7%),+11.3 (9.8 to 12.7),"20,578","316,793"
+>60 days (2.1%),+9.7 (8.3 to 11.2),"19,903","310,510"
+>90 days (0.8%),+5.1 (4.0 to 6.2),"19,903","310,510"
+At-risk selection,,,
+Issued contiguous continuations (primary),+12.9 (11.3 to 14.6),"20,578","316,793"
+Non-contiguous recoded as late,+12.8 (11.2 to 14.4),"20,690","317,910"
+Delay measured from the end of the previous budget period,+13.0 (11.3 to 14.6),"20,578","316,793"
+Exposure anchor,,,
+Most recent pre-2025 segment (primary),+12.9 (11.3 to 14.6),"20,578","316,793"
+First observed segment,+13.1 (11.5 to 14.8),"20,363","317,008"
+Cluster-level (robust standard errors),,,
+Grant (primary),+12.9 (11.3 to 14.6),"20,578","316,793"
+NIH Institute/Center,+12.9 (10.7 to 15.2),"20,578","316,793"
+Program officer,+12.9 (11.1 to 14.7),"20,578","316,793"
+Unclustered,+12.9 (11.3 to 14.5),"20,578","316,793"

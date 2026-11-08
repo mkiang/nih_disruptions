@@ -1,0 +1,74 @@
+```{r}
+#| label: et4-setup
+#| message: false
+#| warning: false
+library(dplyr)
+library(readr)
+library(gt)
+library(here)
+source(here::here("code", "utils.R"))
+
+spec_labels <- return_model_specs()$label
+critical_value <- stats::qnorm(0.975)
+
+quarterly_models <- readRDS(
+    here::here("data", "model_objects", "did_forest_q.rds")
+)
+annual_models <- readRDS(
+    here::here("data", "model_objects", "did_forest_a.rds")
+)
+```
+
+```{r}
+#| label: et4-compute-and-save
+extract_estimates <- function(models) {
+    do.call(rbind, lapply(names(models), function(spec_key) {
+        coef_row <- models[[spec_key]]$coeftable[
+            "flag01:post",
+            c("Estimate", "Std. Error")
+        ]
+        data.frame(
+            model = spec_key,
+            est = 100 * coef_row[["Estimate"]],
+            se = 100 * coef_row[["Std. Error"]],
+            n = models[[spec_key]]$nobs
+        )
+    }))
+}
+
+format_pp <- function(est, se) {
+    sprintf(
+        "%+.1f (%.1f to %.1f)",
+        est,
+        est - critical_value * se,
+        est + critical_value * se
+    )
+}
+
+quarterly_est <- extract_estimates(quarterly_models)
+annual_est <- extract_estimates(annual_models)
+
+display_df <- tibble::tibble(
+    Specification = spec_labels[quarterly_est$model],
+    `Quarterly, n` = formatC(quarterly_est$n, format = "d", big.mark = ","),
+    `Quarterly, pp (95% CI)` = format_pp(quarterly_est$est, quarterly_est$se),
+    `Annual, n` = formatC(annual_est$n, format = "d", big.mark = ","),
+    `Annual, pp (95% CI)` = format_pp(annual_est$est, annual_est$se)
+)
+readr::write_csv(display_df, here::here("output", "tblS07_spec_ladder.csv"))
+```
+
+```{r}
+#| label: et4-render
+display_df |>
+    gt::gt() |>
+    gt::cols_align(align = "left", columns = 1) |>
+    gt::cols_align(align = "right", columns = -1) |>
+    gt::tab_style(
+        style = gt::cell_text(weight = "bold"),
+        locations = gt::cells_body(rows = which(quarterly_est$model == "s09"))
+    ) |>
+    gt::tab_options(table.font.size = gt::px(11))
+```
+
+The difference-in-differences coefficient (percentage points, 95% CI) for flagged vs not flagged vocabulary across `r length(spec_labels)` alternative model specifications, at quarterly and annual aggregation. The analytic sample size (n, award segments) is reported for each because specifications with grant or program-official fixed effects drop singleton units. Specification 9 (bold) is the primary model.
