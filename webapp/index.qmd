@@ -55,6 +55,9 @@ In [our paper published in *JAMA Health Forum*](https://doi.org/10.1001/jamaheal
 
 Below, you can pick a state to see the same comparison. Note that we only show adjusted estimates for states with at least 30 flagged grants with a continuation in 2025–2026. For all states, we show descriptive (summary) statistics.
 
+---
+
+::: {.selector-panel}
 ```{ojs}
 params = new URLSearchParams(window.location.search)
 stateOptions = [
@@ -64,9 +67,11 @@ stateOptions = [
 viewof place = Inputs.select(stateOptions, {
   label: "State",
   format: (d) => d.label,
-  value: stateOptions.find((o) => o.geo.code === (params.get("state") ?? "").toUpperCase()) ?? stateOptions[0]
+  value: stateOptions.find((o) => o.geo.code === (params.get("state") ?? "").toUpperCase()) ?? stateOptions[0],
+  width: 320
 })
 ```
+:::
 
 ```{ojs}
 //| output: false
@@ -78,23 +83,6 @@ shareableUrl = {
   }
   window.history.replaceState(null, "", url)
   return url.href
-}
-```
-
-```{ojs}
-headline = {
-  const g = place.geo
-  const h = g.header
-  const cell = Object.fromEntries(g.twobytwo.map((r) => [`${r.grp} ${r.period}`, r]))
-  const fl = cell["flagged 2025-2026"]
-  const un = cell["unflagged 2025-2026"]
-  const share = h.largest_institution_share
-  const where = g.code === "US" ? "Across all states" : `In ${placeName(g)}`
-  return html`<div class="headline">
-    <p>${where}, <strong>${fmtInt(h.grants)}</strong> NIH grants had ${fmtInt(h.continuations)} noncompeting continuations with budget periods starting between January 2013 and June 2026. Of those grants, <strong>${fmtInt(h.flagged_grants)}</strong> contained flagged terms.</p>
-    <p>From January 2025 to June 2026, ${countBold(fl)} with flagged terms were issued more than 30 days late. In comparison, ${countBold(un)} without flagged terms were issued more than 30 days late.${h.flagged_post_dollars > 0 ? ` The delayed continuations for flagged grants accounted for ${fmtDollarsLong(h.flagged_post_late_dollars)} of the ${fmtDollarsLong(h.flagged_post_dollars)} awarded to those grants.` : ""}</p>
-    ${g.code !== "US" && share != null ? html`<p class="muted">Flagged 2025–2026 continuations here came from ${fmtInt(h.institutions_flagged_post)} institution${h.institutions_flagged_post === 1 ? "" : "s"}; the largest single institution accounts for ${(100 * share).toFixed(0)}% of them.</p>` : ""}
-  </div>`
 }
 ```
 
@@ -121,6 +109,23 @@ estimateBox = {
     <div class="big">${fmtSigned(g.estimate.estimate)} percentage points</div>
     <div class="muted">95% CI: ${fmtOne(g.estimate.lower)}, ${fmtOne(g.estimate.upper)}. There were ${fmtInt(h.flagged_grants_post)} flagged grants, ${fmtInt(h.flagged_post)} flagged continuations (${fmtInt(h.flagged_post_late)} late) in 2025–2026</div>
     <div class="muted">National published estimate: ${fmtSignedCI(national.m9)}</div>
+  </div>`
+}
+```
+
+```{ojs}
+headline = {
+  const g = place.geo
+  const h = g.header
+  const cell = Object.fromEntries(g.twobytwo.map((r) => [`${r.grp} ${r.period}`, r]))
+  const fl = cell["flagged 2025-2026"]
+  const un = cell["unflagged 2025-2026"]
+  const share = h.largest_institution_share
+  const where = g.code === "US" ? "Across all states" : `In ${placeName(g)}`
+  return html`<div class="headline">
+    <p>${where}, <strong>${fmtInt(h.grants)}</strong> NIH grants had ${fmtInt(h.continuations)} noncompeting continuations with budget periods starting between January 2013 and June 2026. Of those grants, <strong>${fmtInt(h.flagged_grants)}</strong> contained flagged terms.</p>
+    <p>From January 2025 to June 2026, ${countBold(fl)} with flagged terms were issued more than 30 days late. In comparison, ${countBold(un)} without flagged terms were issued more than 30 days late.${h.flagged_post_dollars > 0 ? ` The delayed continuations for flagged grants accounted for ${fmtDollarsLong(h.flagged_post_late_dollars)} of the ${fmtDollarsLong(h.flagged_post_dollars)} awarded to those grants.` : ""}</p>
+    ${g.code !== "US" && share != null ? html`<p class="muted">Flagged 2025–2026 continuations here came from ${fmtInt(h.institutions_flagged_post)} institution${h.institutions_flagged_post === 1 ? "" : "s"}; the largest single institution accounts for ${(100 * share).toFixed(0)}% of them.</p>` : ""}
   </div>`
 }
 ```

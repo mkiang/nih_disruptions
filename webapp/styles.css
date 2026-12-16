@@ -19,6 +19,24 @@ body {
   margin: 1rem 0 1.5rem;
 }
 
+.selector-panel {
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.selector-panel label {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.selector-panel select {
+  font-size: 1.05rem;
+  padding: 0.2rem 0.4rem;
+}
+
 .headline {
   font-size: 1.05rem;
   line-height: 1.55;
