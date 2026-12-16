@@ -14,6 +14,8 @@ The full citation is:
 
 The code and data as they stood at publication are in the [`at-publication`](https://github.com/mkiang/nih_disruptions/releases/tag/at-publication) release. We may update this repository with more recent analyses as NIH RePORTER releases new data, so results from the current version may differ from the paper.
 
+Due to popular request, we created an (unpeer-reviewed) state-level companion app to the paper at <https://mathewkiang.com/nih-delays/>. Its code is on the [`state-explorer`](https://github.com/mkiang/nih_disruptions/tree/state-explorer) branch.
+
 ## Issues
 
 Please report issues via the [issues page](https://github.com/mkiang/nih_disruptions/issues).
