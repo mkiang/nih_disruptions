@@ -53,7 +53,7 @@ placeName = (g) => g.code === "DC" ? "the District of Columbia" : g.name
 
 In [our paper published in *JAMA Health Forum*](https://doi.org/10.1001/jamahealthforum.2026.4578), we found that nationally, noncompeting continuations of NIH grants that contained [flagged ("disfavored") terms](https://www.nature.com/articles/d41586-026-01924-8) were ${fmtSigned(national.m9.estimate)} percentage points (95% CI: ${fmtOne(national.m9.lower)}, ${fmtOne(national.m9.upper)}) more likely to be delayed (i.e., issued more than 30 days late) in 2025–2026 than comparable grants without those terms (compared to the 2013-2024 baseline).
 
-Below, you can pick a state to see the same comparison. Note that we only show causal estimates for states with at least 30 flagged grants with a continuation in 2025–2026. For all states, we show descriptive (summary) statistics.
+Below, you can pick a state to see the same comparison. Note that we only show adjusted estimates for states with at least 30 flagged grants with a continuation in 2025–2026. For all states, we show descriptive (summary) statistics.
 
 ```{ojs}
 params = new URLSearchParams(window.location.search)
@@ -113,7 +113,7 @@ estimateBox = {
     const who = g.code === "DC" ? "The District of Columbia" : g.name
     return html`<div class="estimate-box">
       <div class="muted">State estimate</div>
-      <p>There were too few flagged grants for a reliable state estimate. ${who} has ${fmtInt(h.flagged_grants_post)} grant${h.flagged_grants_post === 1 ? "" : "s"} with flagged terms and a 2025–2026 continuation. We only fit a model when there were at least ${national.heterogeneity.min_flagged_grants}.</p>
+      <p>There were too few flagged grants for a reliable state estimate. ${who} has ${fmtInt(h.flagged_grants_post)} grant${h.flagged_grants_post === 1 ? "" : "s"} with flagged terms and a 2025–2026 continuation. We only show an estimate when there were at least ${national.heterogeneity.min_flagged_grants}.</p>
     </div>`
   }
   return html`<div class="estimate-box">
@@ -180,7 +180,7 @@ ecdfSection = {
     ]
   })
   return html`<h3>Funding gaps</h3>
-    <p class="muted">Cumulative share of continuations issued within a given number of days of the budget period start, all grants. Negative gaps were issued before the budget period began. Thin gray lines are individual years, 2013–2024. Dots mark medians. The dotted line at 30 days is the paper's delay threshold. Lines consisting of fewer than ${national.meta.min_ecdf_n} grants are not shown.</p>
+    <p class="muted">Cumulative share of continuations issued within a given number of days of the budget period start, all grants. Negative gaps were issued before the budget period began. Thin gray lines are individual years, 2013–2024. Dots mark medians. The dotted line at 30 days is the paper's delay threshold. Lines consisting of fewer than ${national.meta.min_ecdf_n} continuations are not shown.</p>
     ${chart}`
 }
 ```
@@ -354,3 +354,9 @@ forest = {
 ## Notes
 
 Please read the published paper and supplement for more details about the data, model, methods, and other considerations.
+
+```{ojs}
+html`<footer class="app-footer muted">
+  <p>Code and data: <a href="https://github.com/mkiang/nih_disruptions/tree/${national.meta.code_tag}">github.com/mkiang/nih_disruptions</a> (tag ${national.meta.code_tag}). Page built ${national.meta.build_date}.</p>
+</footer>`
+```
