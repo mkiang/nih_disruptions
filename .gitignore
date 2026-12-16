@@ -56,3 +56,6 @@ Thumbs.db
 
 # SDR deposit staging (large; deposited separately)
 sdr_deposit/
+
+# State explorer web app build output (branch state-explorer)
+webapp/_site/
