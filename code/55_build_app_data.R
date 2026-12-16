@@ -1,6 +1,6 @@
 ## 55_build_app_data.R ----
 ##
-## National, state, and district summaries for the state explorer web app.
+## National and state summaries for the state explorer web app.
 ##
 ## Inputs:
 ##    - data/geo_sample.parquet
@@ -10,11 +10,9 @@
 ## Outputs:
 ##    - webapp/data/national.json
 ##    - webapp/data/states.json
-##    - webapp/data/districts.json
 
 ## Imports ----
 library(dplyr)
-library(tidyr)
 library(purrr)
 library(tibble)
 library(jsonlite)
@@ -35,7 +33,6 @@ GEO_NAMES <- tibble::tibble(
 )
 META <- list(
     data_vintage = "At-publication sample, January 2013 to June 2026",
-    district_pull_date = "2026-12-16",
     code_tag = "state-explorer-v1",
     build_date = as.character(Sys.Date()),
     min_rate_n = MIN_RATE_N,
@@ -172,21 +169,6 @@ calculate_unadjusted_did <- function(twobytwo_df) {
     (p[[cells[1]]] - p[[cells[2]]]) - (p[[cells[3]]] - p[[cells[4]]])
 }
 
-build_topic <- function(geo_df) {
-    geo_df |>
-        dplyr::filter(grp %in% c("off", "on")) |>
-        dplyr::mutate(grp = as.character(grp), period = label_period(post)) |>
-        dplyr::summarize(
-            grants = dplyr::n_distinct(core),
-            n = dplyr::n(),
-            k = sum(late30),
-            .by = c(grp, period)
-        ) |>
-        add_wilson() |>
-        dplyr::arrange(grp, period)
-}
-
-
 build_geo_summary <- function(geo_df, code, name, estimate_row) {
     twobytwo_df <- build_twobytwo(geo_df)
     list(
@@ -200,54 +182,11 @@ build_geo_summary <- function(geo_df, code, name, estimate_row) {
         twobytwo = twobytwo_df,
         unadjusted_did = calculate_unadjusted_did(twobytwo_df),
         table1 = build_table1(geo_df),
-        topic = build_topic(geo_df),
         estimate = if (nrow(estimate_row) == 1) {
             as.list(estimate_row)
         } else {
             NULL
         }
-    )
-}
-
-build_district <- function(district_df) {
-    period_df <- district_df |>
-        dplyr::mutate(
-            period = label_period(post),
-            grp = label_group(flag01)
-        ) |>
-        dplyr::summarize(
-            n = dplyr::n(),
-            k = sum(late30),
-            .by = c(period, grp)
-        ) |>
-        tidyr::complete(
-            period = c("2013-2024", "2025-2026"),
-            grp = c("flagged", "unflagged"),
-            fill = list(n = 0L, k = 0L)
-        ) |>
-        add_wilson() |>
-        dplyr::mutate(
-            show = min(n) >= MIN_RATE_N,
-            dplyr::across(c(p, lower, upper), \(x) {
-                dplyr::if_else(show, x, NA_real_)
-            }),
-            .by = period
-        ) |>
-        dplyr::select(-show) |>
-        dplyr::arrange(grp, period)
-
-    list(
-        district = district_df$cong_dist[1],
-        state = district_df$geo[1],
-        institutions = dplyr::n_distinct(district_df$org_ipf_code),
-        grants = dplyr::n_distinct(district_df$core),
-        flagged_grants = dplyr::n_distinct(
-            district_df$core[district_df$flag01 == 1]
-        ),
-        unflagged_grants = dplyr::n_distinct(
-            district_df$core[district_df$flag01 == 0]
-        ),
-        rates = period_df
     )
 }
 
@@ -302,15 +241,7 @@ states <- purrr::map2(GEO_NAMES$code, GEO_NAMES$name, \(code, name) {
     )
 })
 
-## Districts ----
-districts <- geo_df |>
-    dplyr::filter(!is.na(cong_dist)) |>
-    dplyr::arrange(cong_dist) |>
-    dplyr::group_split(cong_dist) |>
-    purrr::map(build_district)
-
 ## Save ----
 fs::dir_create(OUT_DIR)
 write_app_json(national, "national.json")
 write_app_json(states, "states.json")
-write_app_json(districts, "districts.json")

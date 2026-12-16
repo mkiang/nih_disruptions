@@ -2,7 +2,7 @@
 
 AI Use: This `README` was generated using Claude Opus 4.8.
 
-Cached raw API pulls and source assets. Only the pull and LLM scripts (`02`, `05`, `20`, `25`, `51`, `90`, `92`)
+Cached raw API pulls and source assets. Only the pull and LLM scripts (`02`, `05`, `20`, `25`, `90`, `92`)
 write here; `02` re-downloads the most recent month and otherwise skips cached slices. The RePORTER text
 pull and the LLM coding directories cannot be reproduced — the live database has churned since the
 extract, and the panel cost real money. A verification re-pull writes a new dated directory rather than
@@ -57,4 +57,4 @@ it, but `25` reads it. The worker files `partial_w0.csv`-`partial_w2.csv` (coded
 2026-08-27) add the 28 grants that entered the cohort later. (`gitignore`d)
 
 ## `reporter_congdist_20261216/`
-*The congressional district of the awardee institution for each analytic continuation segment, as reported by NIH RePORTER (`CongDist`). RePORTER gives the institution's current district for every record, including older ones, so a re-pull returns a newer district vintage. Used only by the state explorer on the `state-explorer` branch. Same endpoint as `reporter_text/`; pulled 2026-12-16. (`gitignore`d)*
+*The congressional district of the awardee institution for each analytic continuation segment, as reported by NIH RePORTER (`CongDist`). RePORTER gives the institution's current district for every record, including older ones, so a re-pull returns a newer district vintage. Written by `code/_old/51_pull_cong_dist.R` for a congressional district view that was dropped from the state explorer; no current script reads it. Same endpoint as `reporter_text/`; pulled 2026-12-16. (`gitignore`d)*

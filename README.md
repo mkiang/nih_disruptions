@@ -34,7 +34,7 @@ Please report issues via the [issues page](https://github.com/mkiang/nih_disrupt
     - `utils.R` contains shared utility functions, and `mk_nytimes.R` contains the shared figure theme.
     - `secrets_example.R` is a template for the optional, gitignored `secrets.R`, which lists strings to scrub from the LLM prompts in `20` and `25`.
     - **Additional** `90`-`93` verify API data pulls were complete and accurate (not required for replication).
-    - *`50`-`55` build the state explorer web app (branch `state-explorer` only; see below), and `utils_state_app.R` holds its Table 1 builder.*
+    - *`50` and `53`-`55` build the state explorer web app (branch `state-explorer` only; see below), and `utils_state_app.R` holds its Table 1 builder. `code/_old/` holds the retired congressional district pull (`51`-`52`).*
 - **`config.yml`**: Project-wide parameters.
 - **`./data`**: Processed, analysis-ready data files (mostly parquets). See [`./data/README.md`](./data/README.md); the two grant-text files are not included (see [Data availability](#data-availability)).
 - **`./data_raw`**: Raw, unprocessed data (e.g., API pulls). See [`./data_raw/README.md`](./data_raw/README.md) for details.
@@ -52,7 +52,7 @@ The pipeline **does not run start-to-finish unattended**. Script `18` builds a s
 
 ### State explorer (branch `state-explorer`, not peer reviewed)
 
-*This branch adds an unpeer-reviewed web app that breaks the paper's results down by state and congressional district, at <https://mathewkiang.com/nih-delays/>. Scripts `50`-`55` attach each continuation's awardee-institution state (from the RePORTER cache) and congressional district (a 2026-12-16 RePORTER pull), fit one pooled model with state-specific difference-in-differences terms, and write the app's JSON to `./webapp/data/`. The app itself is a Quarto page with Observable JS (`./webapp/index.qmd`); render it with `quarto render webapp`. The `main` branch and the `at-publication` release are unchanged.*
+*This branch adds an unpeer-reviewed web app that breaks the paper's results down by state, at <https://mathewkiang.com/nih-delays/>. Scripts `50` and `53`-`55` attach each continuation's awardee-institution state (from the RePORTER cache) and award amount, fit one pooled model with state-specific difference-in-differences terms, and write the app's JSON to `./webapp/data/`. The app itself is a Quarto page with Observable JS (`./webapp/index.qmd`); render it with `quarto render webapp`. The `main` branch and the `at-publication` release are unchanged.*
 
 ### `./qmd` folder
 

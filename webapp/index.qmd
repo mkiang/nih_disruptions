@@ -1,6 +1,6 @@
 ---
 title: "NIH grant continuation delays by state"
-subtitle: "A state and congressional district companion to Kiang and Tsai, *JAMA Health Forum* (2026)"
+subtitle: "An (unpeer-reviewed) state-level companion to our recent *JAMA Health Forum* (2026) paper"
 lang: en
 ---
 
@@ -8,7 +8,6 @@ lang: en
 //| output: false
 national = FileAttachment("data/national.json").json()
 states = FileAttachment("data/states.json").json()
-districts = FileAttachment("data/districts.json").json()
 
 COL = ({
   flagged: "#B24745",
@@ -28,12 +27,10 @@ fmtSignedCI = (e) => `${fmtSigned(e.estimate)} (95% CI: ${fmtOne(e.lower)}, ${fm
 fmtRate = (r) => r == null || r.n === 0 ? "—" :
   r.p == null ? `— (${fmtInt(r.k)} of ${fmtInt(r.n)})` :
   `${r.p.toFixed(1)}% (${fmtInt(r.k)} of ${fmtInt(r.n)})`
-fmtRateCI = (r) => r == null || r.p == null ? "—" :
-  `${r.p.toFixed(1)}% (95% CI: ${r.lower.toFixed(1)}, ${r.upper.toFixed(1)})`
 
-countPhrase = (r) => r == null || r.n === 0 ? "none of 0 continuations" :
-  `${fmtInt(r.k)} of ${fmtInt(r.n)} continuation${r.n === 1 ? "" : "s"}` +
-  (r.p == null ? ` (too few to report a percentage)` : ` (${r.p.toFixed(1)}%)`)
+countBold = (r) => r == null || r.n === 0 ?
+  html`<strong>0 of 0</strong> continuations` :
+  html`<strong>${fmtInt(r.k)} of ${fmtInt(r.n)}</strong> continuation${r.n === 1 ? "" : "s"} ${r.p == null ? "(too few to report a percentage)" : html`(<strong>${r.p.toFixed(1)}%</strong>)`}`
 
 fmtDollars = (x) => x == null ? "—" :
   x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` :
@@ -42,57 +39,33 @@ fmtDollars = (x) => x == null ? "—" :
 fmtDollarsLong = (x) => x >= 1e9 ? `$${(x / 1e9).toFixed(2)} billion` :
   x >= 1e6 ? `$${(x / 1e6).toFixed(1)} million` :
   `$${fmtInt(Math.round(x))}`
-fmtDollarShare = (r) => r == null || r.n === 0 ? "—" :
-  `${fmtDollars(r.late_dollars)} of ${fmtDollars(r.dollars)}`
 cellRate = (r) => r == null || r.n === 0 ? "—" : html`<span>${r.p == null ? "—" : `${r.p.toFixed(1)}%`}</span><br><span class="sub">${fmtInt(r.k)} of ${fmtInt(r.n)}</span>`
 cellDollars = (r) => r == null || r.n === 0 ? "—" : html`<span>${fmtDollars(r.late_dollars)}</span><br><span class="sub">of ${fmtDollars(r.dollars)}</span>`
-noAmountNote = (rows) => {
-  const missing = d3.sum(rows.filter((r) => r.grp === "all"), (r) => r.no_amount)
-  return missing > 0 ?
-    `; ${fmtInt(missing)} continuation${missing === 1 ? "" : "s"} found under other award types ${missing === 1 ? "has" : "have"} no reported amount and ${missing === 1 ? "is" : "are"} left out of the dollar totals` :
-    ""
-}
 
 GROUP_LABEL = ({flagged: "Grants with flagged terms", unflagged: "Grants without flagged terms"})
-stateName = Object.fromEntries(states.map((s) => [s.code, s.name]))
 MIN_N = national.meta.min_rate_n
+placeName = (g) => g.code === "DC" ? "the District of Columbia" : g.name
 ```
 
 ::: {.disclaimer}
-**Not peer reviewed.** The national estimate below is the published, peer-reviewed result. The state and district breakdowns are an unreviewed extension built from the same data and code. Single-state numbers are noisy, and many depend on one or two institutions.
+**This is not peer reviewed.** While the national estimate below is our official published, peer-reviewed result, the rest of this is not peer reviewed. We've gotten a lot of questions about subnational results so we built this companion website with the help of Claude Opus 5.5. The state results come from an *unreviewed* extension of our primary model specification. We use the same data (and basic code). Be warned that many state-specific numbers are based on very few grants and/or institutions and are very noisy. They should be interpreted with caution.
 :::
 
-Nationally, noncompeting continuations of NIH grants whose text contained flagged ("disfavored") terms were ${fmtSigned(national.m9.estimate)} percentage points (95% CI: ${fmtOne(national.m9.lower)}, ${fmtOne(national.m9.upper)}) more likely to be issued more than 30 days late in 2025–2026 than grants without those terms, relative to the 2013–2024 difference ([Kiang and Tsai, 2026](https://doi.org/10.1001/jamahealthforum.2026.4578)). Pick a state or a congressional district to see the same comparison for that place. Links to a state or district can be shared (for example, `?state=CA` or `?district=CA-16`).
+In [our paper published in *JAMA Health Forum*](https://doi.org/10.1001/jamahealthforum.2026.4578), we found that nationally, noncompeting continuations of NIH grants that contained [flagged ("disfavored") terms](https://www.nature.com/articles/d41586-026-01924-8) were ${fmtSigned(national.m9.estimate)} percentage points (95% CI: ${fmtOne(national.m9.lower)}, ${fmtOne(national.m9.upper)}) more likely to be delayed (i.e., issued more than 30 days late) in 2025–2026 than comparable grants without those terms (compared to the 2013-2024 baseline).
+
+Below, you can pick a state to see the same comparison. Note that we only show causal estimates for states with at least 30 flagged grants with a continuation in 2025–2026. For all states, we show descriptive (summary) statistics.
 
 ```{ojs}
 params = new URLSearchParams(window.location.search)
-viewof mode = Inputs.radio(["State", "Congressional district"], {
-  value: params.has("district") ? "Congressional district" : "State",
-  label: "Show"
-})
-```
-
-```{ojs}
 stateOptions = [
   {kind: "national", label: "United States (all states)", geo: national},
   ...states.map((s) => ({kind: "state", label: s.name, geo: s}))
 ]
-districtOptions = districts.map((d) => ({
-  kind: "district",
-  label: `${d.district} (${stateName[d.state]})`,
-  district: d
-}))
-initialPlace = mode === "State" ?
-  stateOptions.find((o) => o.geo.code === (params.get("state") ?? "").toUpperCase()) ?? stateOptions[0] :
-  districtOptions.find((o) => o.district.district === (params.get("district") ?? "").toUpperCase()) ?? districtOptions[0]
-viewof place = Inputs.select(
-  mode === "State" ? stateOptions : districtOptions,
-  {
-    label: mode === "State" ? "State" : "District",
-    format: (d) => d.label,
-    value: initialPlace
-  }
-)
+viewof place = Inputs.select(stateOptions, {
+  label: "State",
+  format: (d) => d.label,
+  value: stateOptions.find((o) => o.geo.code === (params.get("state") ?? "").toUpperCase()) ?? stateOptions[0]
+})
 ```
 
 ```{ojs}
@@ -100,12 +73,8 @@ viewof place = Inputs.select(
 shareableUrl = {
   const url = new URL(window.location.href)
   url.searchParams.delete("state")
-  url.searchParams.delete("district")
   if (place.kind === "state") {
     url.searchParams.set("state", place.geo.code)
-  }
-  if (place.kind === "district") {
-    url.searchParams.set("district", place.district.district)
   }
   window.history.replaceState(null, "", url)
   return url.href
@@ -114,19 +83,16 @@ shareableUrl = {
 
 ```{ojs}
 headline = {
-  if (place.kind === "district") {
-    return districtView(place.district)
-  }
   const g = place.geo
   const h = g.header
   const cell = Object.fromEntries(g.twobytwo.map((r) => [`${r.grp} ${r.period}`, r]))
   const fl = cell["flagged 2025-2026"]
   const un = cell["unflagged 2025-2026"]
   const share = h.largest_institution_share
-  const where = g.code === "US" ? "Across all states" : `In ${g.code === "DC" ? "the District of Columbia" : g.name}`
+  const where = g.code === "US" ? "Across all states" : `In ${placeName(g)}`
   return html`<div class="headline">
-    <p>${where}, ${fmtInt(h.grants)} NIH grants had ${fmtInt(h.continuations)} noncompeting continuations with budget periods starting between January 2013 and June 2026. ${fmtInt(h.flagged_grants)} of those grants contained flagged terms.</p>
-    <p>From January 2025 to June 2026, ${countPhrase(fl)} for grants with flagged terms were issued more than 30 days late, compared with ${countPhrase(un)} for grants without flagged terms.${h.flagged_post_dollars > 0 ? ` The delayed continuations for flagged grants carried ${fmtDollarsLong(h.flagged_post_late_dollars)} of the ${fmtDollarsLong(h.flagged_post_dollars)} awarded to those grants in that period.` : ""}</p>
+    <p>${where}, <strong>${fmtInt(h.grants)}</strong> NIH grants had ${fmtInt(h.continuations)} noncompeting continuations with budget periods starting between January 2013 and June 2026. Of those grants, <strong>${fmtInt(h.flagged_grants)}</strong> contained flagged terms.</p>
+    <p>From January 2025 to June 2026, ${countBold(fl)} with flagged terms were issued more than 30 days late. In comparison, ${countBold(un)} without flagged terms were issued more than 30 days late.${h.flagged_post_dollars > 0 ? ` The delayed continuations for flagged grants accounted for ${fmtDollarsLong(h.flagged_post_late_dollars)} of the ${fmtDollarsLong(h.flagged_post_dollars)} awarded to those grants.` : ""}</p>
     ${g.code !== "US" && share != null ? html`<p class="muted">Flagged 2025–2026 continuations here came from ${fmtInt(h.institutions_flagged_post)} institution${h.institutions_flagged_post === 1 ? "" : "s"}; the largest single institution accounts for ${(100 * share).toFixed(0)}% of them.</p>` : ""}
   </div>`
 }
@@ -134,9 +100,6 @@ headline = {
 
 ```{ojs}
 estimateBox = {
-  if (place.kind === "district") {
-    return html``
-  }
   const g = place.geo
   const h = g.header
   if (g.code === "US") {
@@ -147,26 +110,23 @@ estimateBox = {
     </div>`
   }
   if (!g.eligible) {
+    const who = g.code === "DC" ? "The District of Columbia" : g.name
     return html`<div class="estimate-box">
       <div class="muted">State estimate</div>
-      <p>Too few flagged grants for a reliable state estimate. ${g.code === "DC" ? "The District of Columbia" : g.name} has ${fmtInt(h.flagged_grants_post)} grant${h.flagged_grants_post === 1 ? "" : "s"} with flagged terms and a 2025–2026 continuation; the page shows an estimate only at ${national.heterogeneity.min_flagged_grants} or more. The descriptive numbers below still apply.</p>
+      <p>There were too few flagged grants for a reliable state estimate. ${who} has ${fmtInt(h.flagged_grants_post)} grant${h.flagged_grants_post === 1 ? "" : "s"} with flagged terms and a 2025–2026 continuation. We only fit a model when there were at least ${national.heterogeneity.min_flagged_grants}.</p>
     </div>`
   }
   return html`<div class="estimate-box">
-    <div class="muted">State estimate (adjusted difference-in-differences, not peer reviewed)</div>
+    <div class="muted">State estimate (adjusted difference-in-differences)</div>
     <div class="big">${fmtSigned(g.estimate.estimate)} percentage points</div>
-    <div class="muted">95% CI: ${fmtOne(g.estimate.lower)}, ${fmtOne(g.estimate.upper)} · based on ${fmtInt(h.flagged_grants_post)} flagged grants, ${fmtInt(h.flagged_post)} flagged continuations (${fmtInt(h.flagged_post_late)} late) in 2025–2026</div>
+    <div class="muted">95% CI: ${fmtOne(g.estimate.lower)}, ${fmtOne(g.estimate.upper)}. There were ${fmtInt(h.flagged_grants_post)} flagged grants, ${fmtInt(h.flagged_post)} flagged continuations (${fmtInt(h.flagged_post_late)} late) in 2025–2026</div>
     <div class="muted">National published estimate: ${fmtSignedCI(national.m9)}</div>
-    <p class="muted">An interval that crosses zero says this state's data are too thin to pin the effect down, which is different from finding no effect. The state model also adjusts for state by year, so its numbers will not match the national model exactly.</p>
   </div>`
 }
 ```
 
 ```{ojs}
 ecdfSection = {
-  if (place.kind === "district") {
-    return html``
-  }
   const g = place.geo
   const relabel = (s) => s === "2013-2024" ? "2013–2024 pooled" : s === "2026" ? "Jan–Jun 2026" : s
   const toRows = (s) => s.cum.map((c, i) => ({
@@ -193,8 +153,6 @@ ecdfSection = {
       ...main.filter((r) => r.gap === gap).map((r) => `${r.series}: ${(100 * r.value).toFixed(1)}%`)
     ].join("\n")
   }))
-  const hidden = g.ecdf.filter((s) => s.cum == null && isMain(s)).map((s) => relabel(s.series))
-  const note = hidden.length ? html`<p class="muted">Not drawn (fewer than ${national.meta.min_ecdf_n} continuations): ${hidden.join(", ")}.</p>` : ""
   if (!main.length) {
     return html`<h3>Funding gaps</h3><p class="muted">Too few continuations to draw this chart.</p>`
   }
@@ -222,25 +180,20 @@ ecdfSection = {
     ]
   })
   return html`<h3>Funding gaps</h3>
-    <p class="muted">Cumulative share of continuations issued within a given number of days of the budget period start, all grants. Negative gaps were issued before the budget period began. Thin gray lines are individual years, 2013–2024. Dots mark medians. The dotted line at 30 days is the paper's delay threshold.</p>
-    ${chart}${note}`
+    <p class="muted">Cumulative share of continuations issued within a given number of days of the budget period start, all grants. Negative gaps were issued before the budget period began. Thin gray lines are individual years, 2013–2024. Dots mark medians. The dotted line at 30 days is the paper's delay threshold. Lines consisting of fewer than ${national.meta.min_ecdf_n} grants are not shown.</p>
+    ${chart}`
 }
 ```
 
 ```{ojs}
-viewof resolution = place.kind === "district" ?
-  Object.assign(html`<span></span>`, {value: "Annual"}) :
-  Inputs.radio(["Annual", "Quarterly"], {
-    value: place.kind === "national" ? "Quarterly" : "Annual",
-    label: "Time step"
-  })
+viewof resolution = Inputs.radio(["Annual", "Quarterly"], {
+  value: place.kind === "national" ? "Quarterly" : "Annual",
+  label: "Time step"
+})
 ```
 
 ```{ojs}
 trendSection = {
-  if (place.kind === "district") {
-    return html``
-  }
   const g = place.geo
   const quarterly = resolution === "Quarterly"
   const src = quarterly ? g.trend_quarter : g.trend_year
@@ -309,19 +262,15 @@ trendSection = {
     ]
   })
   return html`<h3>Delayed continuations over time</h3>
-    <p class="muted">Share of continuations issued more than 30 days late, with 95% confidence bands. Gray bars show the difference (flagged minus not flagged) in percentage points. Points with fewer than ${MIN_N} continuations are left out. The last ${quarterly ? "points cover" : "point covers"} January to June 2026 only.</p>
+    <p class="muted">Share of continuations issued more than 30 days late, with 95% confidence bands. Gray bars show the difference (flagged minus not flagged) in percentage points. Points with fewer than ${MIN_N} continuations are left out. The last ${quarterly ? "points include" : "point includes"} January to June 2026 only.</p>
     ${chart}`
 }
 ```
 
 ```{ojs}
 tables = {
-  if (place.kind === "district") {
-    return html``
-  }
   const g = place.geo
   const cell = Object.fromEntries(g.twobytwo.map((r) => [`${r.grp} ${r.period}`, r]))
-  const topic = Object.fromEntries(g.topic.map((r) => [`${r.grp} ${r.period}`, r]))
   const t1 = g.table1
   const rowClass = (r) => r.row_type === "header" ? "header-row" : r.row_type === "indent" ? "indent-row" : ""
   return html`
@@ -343,17 +292,7 @@ tables = {
       <td>${cellDollars(cell[`${grp} 2025-2026`])}</td>
     </tr>`)}</tbody>
   </table></div>
-  <p class="muted">Share delayed more than 30 days (delayed of total continuations), and the award dollars in those delayed continuations (delayed of total). Dollars are each continuation's total award, direct and indirect costs, as reported by NIH RePORTER${noAmountNote(g.twobytwo)}. Unadjusted difference-in-differences: ${g.unadjusted_did == null ? "not shown (a cell has fewer than " + MIN_N + " continuations)" : fmtSigned(g.unadjusted_did) + " percentage points"}. This raw figure differs from the adjusted estimate because the adjusted model accounts for the institute, funding mechanism, and calendar quarter of each continuation.</p>
-
-  <h3>Flagged grants by topic (unadjusted)</h3>
-  <div class="table-scroll"><table class="app-table">
-    <thead><tr><th>Flagged grants</th><th>2013–2024</th><th>2025–June 2026</th></tr></thead>
-    <tbody>
-      <tr><td>On-topic</td><td>${fmtRate(topic["on 2013-2024"])}</td><td>${fmtRate(topic["on 2025-2026"])}</td></tr>
-      <tr><td>Not on-topic (includes borderline)</td><td>${fmtRate(topic["off 2013-2024"])}</td><td>${fmtRate(topic["off 2025-2026"])}</td></tr>
-    </tbody>
-  </table></div>
-  <p class="muted">Topic labels come from the paper's validated language-model classifier. An on-topic grant is about the flagged subject (a study of gender inequity, say), while a not on-topic grant only uses a flagged term (gender as a covariate). The page shows no topic estimate for states.</p>
+  <p class="muted">Percent of continuations delayed more than 30 days (delayed of total continuations), and the award dollars in those delayed continuations (delayed of total). Dollars are each continuation's total award (direct and indirect costs) as reported by NIH RePORTER. Unadjusted difference-in-differences: ${g.unadjusted_did == null ? "not shown (a cell has fewer than " + MIN_N + " continuations)" : fmtSigned(g.unadjusted_did) + " percentage points"}.</p>
 
   <details>
     <summary><strong>Grant characteristics (Table 1 for this place)</strong></summary>
@@ -368,28 +307,8 @@ tables = {
         <td>${r.characteristic}</td><td>${r.overall}</td><td>${r.flagged}</td><td>${r.unflagged}</td>
       </tr>`)}</tbody>
     </table></div>
-    <p class="muted">Rows describe grants with at least one continuation here; a grant that moved between institutions counts in each state where it had a continuation. Percentages are column percentages. Columns with fewer than ${MIN_N} grants show counts only.</p>
+    <p class="muted">Rows describe grants with at least one continuation in this state. A grant that moved between institutions counts in each state where it had a continuation. Percentages are column percentages. Columns with fewer than ${MIN_N} grants show counts only.</p>
   </details>`
-}
-```
-
-```{ojs}
-function districtView(d) {
-  const cell = Object.fromEntries(d.rates.map((r) => [`${r.grp} ${r.period}`, r]))
-  const hidden = d.rates.some((r) => r.n > 0 && r.p == null)
-  return html`<div class="headline">
-    <h3>${d.district} (${stateName[d.state]})</h3>
-    <p>${fmtInt(d.institutions)} institution${d.institutions === 1 ? "" : "s"} in this district held ${fmtInt(d.grants)} grants in the sample; ${fmtInt(d.flagged_grants)} contained flagged terms.</p>
-    <div class="table-scroll"><table class="app-table">
-      <thead><tr><th>Group</th><th>2013–2024</th><th>2025–June 2026</th></tr></thead>
-      <tbody>
-        <tr><td>Grants with flagged terms</td><td>${fmtRate(cell["flagged 2013-2024"])}</td><td>${fmtRate(cell["flagged 2025-2026"])}</td></tr>
-        <tr><td>Grants without flagged terms</td><td>${fmtRate(cell["unflagged 2013-2024"])}</td><td>${fmtRate(cell["unflagged 2025-2026"])}</td></tr>
-      </tbody>
-    </table></div>
-    <p class="muted">Share of continuations delayed more than 30 days (delayed of total). ${hidden ? `A period's rates are shown only when both groups have at least ${MIN_N} continuations in it.` : ""} Districts get counts only, with no model estimate. For the full picture, switch to ${stateName[d.state]} in the state view.</p>
-    ${d.rates.filter((r) => r.p != null && r.period === "2025-2026").length ? html`<p class="muted">95% confidence intervals, 2025–June 2026: flagged ${fmtRateCI(cell["flagged 2025-2026"])}; not flagged ${fmtRateCI(cell["unflagged 2025-2026"])}.</p>` : ""}
-  </div>`
 }
 ```
 
@@ -408,10 +327,6 @@ forest = {
       share: s.header.largest_institution_share
     }))
     .sort((a, b) => d3.descending(a.grants, b.grants))
-  const het = national.heterogeneity
-  const verdict = het.p_value >= 0.05 ?
-    "so there is no evidence that the state estimates differ from one another (though that is not proof they are equal)" :
-    "so at least some state estimates appear to differ from one another"
   const chart = Plot.plot({
     width: Math.min(width, 760),
     height: 22 * rows.length + 60,
@@ -431,28 +346,11 @@ forest = {
       }))
     ]
   })
-  return html`<p class="muted">States with at least ${het.min_flagged_grants} flagged grants with a 2025–2026 continuation (${rows.length} states), ordered by that count, not by result. Dots are state estimates with 95% confidence intervals. The dashed red line is the published national estimate, ${fmtSigned(national.m9.estimate)} percentage points (95% CI: ${fmtOne(national.m9.lower)}, ${fmtOne(national.m9.upper)}).</p>
-    ${chart}
-    <p class="muted">A joint test of whether these ${het.n_states} estimates are equal gives χ²(${het.df}) = ${het.statistic.toFixed(1)}, p = ${het.p_value.toFixed(2)}, ${verdict}. With ${rows.length} states, one or two would fall outside the national estimate by chance alone, so a state that stands out is not necessarily different.</p>`
+  return html`<p class="muted">States with at least ${national.heterogeneity.min_flagged_grants} flagged grants with a 2025–2026 continuation (${rows.length} states). Dots are state estimates with 95% confidence intervals. The dashed red line is the published national estimate, ${fmtSigned(national.m9.estimate)} percentage points (95% CI: ${fmtOne(national.m9.lower)}, ${fmtOne(national.m9.upper)}).</p>
+    ${chart}`
 }
 ```
 
 ## Notes
 
-- A grant is flagged if its title, abstract, or public health relevance statement contains a term from the list of "disfavored" words published by *Nature*. This is the paper's own text scan. It is not an NIH list, and it does not mean NIH took any action on the grant.
-- Grants without flagged terms were delayed more often in 2025–2026 too. The estimate is the *extra* increase in delays for flagged grants beyond the increase for unflagged grants. It is not a count of late flagged grants, and it describes where delays happened without saying why.
-- The sample is issued noncompeting continuations of single-project research (R), individual career development (K), and NIH Director's (DP) awards with at least 30 days of follow-up, as defined in the paper's [Methods](https://doi.org/10.1001/jamahealthforum.2026.4578). Counts are continuations (grant-years) unless labeled as grants.
-- Each continuation is assigned to the state of the institution that held the grant in the budget period before the continuation. That is where the awardee institution is, not where the investigator lives. Institutions outside the 50 states and DC, including Puerto Rico and foreign institutions, count toward the national numbers but have no page.
-- Congressional districts are the institution's district as reported by NIH RePORTER on ${national.meta.district_pull_date}, which follows the map for the current (119th) Congress. Some states, including Texas, redrew their maps for the 2026 elections, so some institutions will sit in a different district from January 2027. District pages show counts and rates only.
-- One model estimates every state at once, with the paper's adjustment for institute by year, quarter, and mechanism, plus state by year. A state gets an estimate only if it has at least ${national.heterogeneity.min_flagged_grants} distinct flagged grants with a 2025–2026 continuation. A single large institution drives many state results, so they say little about state policy or about NIH intent toward a state.
-- Percentages and confidence intervals are hidden when fewer than ${MIN_N} continuations stand behind them, and funding-gap curves are hidden below ${national.meta.min_ecdf_n}. Counts are always shown.
-- "Not on-topic" includes grants the classifier rated borderline, as in the paper.
-- The data run through June 2026, so 2026 is a partial year.
-- The charts load the Observable Plot library from the jsDelivr content delivery network.
-
-```{ojs}
-html`<footer class="app-footer muted">
-  <p>Data: ${national.meta.data_vintage}. Districts pulled ${national.meta.district_pull_date}. Page built ${national.meta.build_date} from code tagged <a href="https://github.com/mkiang/nih_disruptions/tree/${national.meta.code_tag}">${national.meta.code_tag}</a>.</p>
-  <p>Paper: Kiang MV, Tsai AC. Flagged vocabulary and delays in NIH grant continuations. <em>JAMA Health Forum</em>. 2026;7(12):e264578. <a href="https://doi.org/10.1001/jamahealthforum.2026.4578">doi:10.1001/jamahealthforum.2026.4578</a>. Code and data: <a href="https://github.com/mkiang/nih_disruptions">github.com/mkiang/nih_disruptions</a>. <a href="../">mathewkiang.com</a></p>
-</footer>`
-```
+Please read the published paper and supplement for more details about the data, model, methods, and other considerations.

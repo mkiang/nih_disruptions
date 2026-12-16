@@ -171,26 +171,20 @@ Inputs under `data_raw/` other than `data_raw/flagged_terms/` are not in this re
 
 ## State explorer (branch `state-explorer`, not peer reviewed)
 
-*Builds the state and congressional district web app in `./webapp`. Not part of the peer-reviewed analysis.*
+*Builds the state web app in `./webapp`. Not part of the peer-reviewed analysis. A congressional district pull (`51`-`52`) was built and then dropped; it is retired to `code/_old/`.*
 
 50. `50_parse_org_geography.R`: *Awardee institution location for each analytic continuation segment, parsed from the cached RePORTER slices.*
     - **Inputs**: `data_raw/reporter_text/*.rds`, `data/analytic_sample.parquet`
     - **Outputs**: `data/org_geography.parquet`
-51. `51_pull_cong_dist.R`: *The RePORTER congressional district for each analytic continuation segment, 500 application IDs per request.*
-    - **Inputs**: `data/org_geography.parquet`
-    - **Outputs**: `data_raw/reporter_congdist_20261216/congdist_<key>.rds`
-52. `52_parse_cong_dist.R`: *The district cache parsed to one row per segment; IDs the API did not return are labeled.*
-    - **Inputs**: `data_raw/reporter_congdist_20261216/*.rds`, `data/org_geography.parquet`
-    - **Outputs**: `data/cong_dist.parquet`
-53. `53_build_geo_sample.R`: *The analytic sample with state, the institution's most common reported district, topic group, each continuation's award amount, and the model variables.*
-    - **Inputs**: `data/analytic_sample.parquet`, `data/org_geography.parquet`, `data/cong_dist.parquet`, `data/topic_labels.parquet`, `data/segments.parquet`
+53. `53_build_geo_sample.R`: *The analytic sample with state, topic group, each continuation's award amount, and the model variables.*
+    - **Inputs**: `data/analytic_sample.parquet`, `data/org_geography.parquet`, `data/topic_labels.parquet`, `data/segments.parquet`
     - **Outputs**: `data/geo_sample.parquet`
 54. `54_estimate_state_did.R`: *State-specific flagged-vocabulary DiD estimates from one pooled model (the primary fixed effects plus state x year) and a joint equality test across eligible states.*
     - **Inputs**: `data/geo_sample.parquet`
     - **Outputs**: `data/state_did_estimates.parquet`, `data/state_did_heterogeneity.parquet`
-55. `55_build_app_data.R`: *National, state, and district summaries for the web app as JSON.*
+55. `55_build_app_data.R`: *National and state summaries for the web app as JSON.*
     - **Inputs**: `data/geo_sample.parquet`, `data/state_did_estimates.parquet`, `data/state_did_heterogeneity.parquet`, `data/model_objects/did_forest_q.rds`
-    - **Outputs**: `webapp/data/national.json`, `webapp/data/states.json`, `webapp/data/districts.json`
+    - **Outputs**: `webapp/data/national.json`, `webapp/data/states.json`
 
 ## Extract verification
 
