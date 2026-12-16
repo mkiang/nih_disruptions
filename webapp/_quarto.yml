@@ -1,0 +1,16 @@
+project:
+  type: default
+  output-dir: _site
+
+execute:
+  echo: false
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    page-layout: article
+    toc: false
+    smooth-scroll: true
+    include-in-header: _matomo.html
+    include-before-body: _matomo_noscript.html

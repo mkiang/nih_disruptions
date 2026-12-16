@@ -34,12 +34,14 @@ Please report issues via the [issues page](https://github.com/mkiang/nih_disrupt
     - `utils.R` contains shared utility functions, and `mk_nytimes.R` contains the shared figure theme.
     - `secrets_example.R` is a template for the optional, gitignored `secrets.R`, which lists strings to scrub from the LLM prompts in `20` and `25`.
     - **Additional** `90`-`93` verify API data pulls were complete and accurate (not required for replication).
+    - *`50`-`55` build the state explorer web app (branch `state-explorer` only; see below), and `utils_state_app.R` holds its Table 1 builder.*
 - **`config.yml`**: Project-wide parameters.
 - **`./data`**: Processed, analysis-ready data files (mostly parquets). See [`./data/README.md`](./data/README.md); the two grant-text files are not included (see [Data availability](#data-availability)).
 - **`./data_raw`**: Raw, unprocessed data (e.g., API pulls). See [`./data_raw/README.md`](./data_raw/README.md) for details.
 - **`./output`**: CSV representations of the figures and tables.
 - **`./plots`**: Manuscript figures.
 - **`./qmd`**: Code used to generate Tables and eTables.
+- *__`./webapp`__: The state explorer web app (Quarto + Observable JS) and its JSON data (branch `state-explorer` only).*
 - **`./topic_validation`**: Self-contained workspace for the human flag-precision and topic validation. Script `18` writes the coding web app here (`validation_app.html`). Human coders follow [`./topic_validation/README.md`](./topic_validation/README.md) and put their exported label CSVs in `./topic_validation/labels/exports/`.
 
 ### Human validation is a *required* step in the middle of the pipeline
@@ -47,6 +49,10 @@ Please report issues via the [issues page](https://github.com/mkiang/nih_disrupt
 The pipeline **does not run start-to-finish unattended**. Script `18` builds a self-contained web app (`topic_validation/validation_app.html`) that human coders open in a browser to label a validation sample of grants (on-topic / borderline / not-on-topic). Script `22` (classifier validation against the human labels) reads those labels, and the deployed topic classifier and the topic-gradient DiD downstream of it rest on its results, so a fresh run pauses after `18` until the coding is done.
 
 [`./topic_validation/README.md`](./topic_validation/README.md) is the step-by-step guide: how to open and run the app, how to code and export, and **where each coder files their export** (`./topic_validation/labels/exports/`). Once the exports are in place, resume the pipeline at `19`.
+
+### State explorer (branch `state-explorer`, not peer reviewed)
+
+*This branch adds an unpeer-reviewed web app that breaks the paper's results down by state and congressional district, at <https://mathewkiang.com/nih-delays/>. Scripts `50`-`55` attach each continuation's awardee-institution state (from the RePORTER cache) and congressional district (a 2026-12-16 RePORTER pull), fit one pooled model with state-specific difference-in-differences terms, and write the app's JSON to `./webapp/data/`. The app itself is a Quarto page with Observable JS (`./webapp/index.qmd`); render it with `quarto render webapp`. The `main` branch and the `at-publication` release are unchanged.*
 
 ### `./qmd` folder
 

@@ -169,6 +169,29 @@ Inputs under `data_raw/` other than `data_raw/flagged_terms/` are not in this re
     - **Inputs**: `qmd/NN_*.qmd`
     - **Outputs**: `qmd/NN_*.html`, `output/tbl*.csv`
 
+## State explorer (branch `state-explorer`, not peer reviewed)
+
+*Builds the state and congressional district web app in `./webapp`. Not part of the peer-reviewed analysis.*
+
+50. `50_parse_org_geography.R`: *Awardee institution location for each analytic continuation segment, parsed from the cached RePORTER slices.*
+    - **Inputs**: `data_raw/reporter_text/*.rds`, `data/analytic_sample.parquet`
+    - **Outputs**: `data/org_geography.parquet`
+51. `51_pull_cong_dist.R`: *The RePORTER congressional district for each analytic continuation segment, 500 application IDs per request.*
+    - **Inputs**: `data/org_geography.parquet`
+    - **Outputs**: `data_raw/reporter_congdist_20261216/congdist_<key>.rds`
+52. `52_parse_cong_dist.R`: *The district cache parsed to one row per segment; IDs the API did not return are labeled.*
+    - **Inputs**: `data_raw/reporter_congdist_20261216/*.rds`, `data/org_geography.parquet`
+    - **Outputs**: `data/cong_dist.parquet`
+53. `53_build_geo_sample.R`: *The analytic sample with state, the institution's most common reported district, topic group, and the model variables.*
+    - **Inputs**: `data/analytic_sample.parquet`, `data/org_geography.parquet`, `data/cong_dist.parquet`, `data/topic_labels.parquet`
+    - **Outputs**: `data/geo_sample.parquet`
+54. `54_estimate_state_did.R`: *State-specific flagged-vocabulary DiD estimates from one pooled model (the primary fixed effects plus state x year) and a joint equality test across eligible states.*
+    - **Inputs**: `data/geo_sample.parquet`
+    - **Outputs**: `data/state_did_estimates.parquet`, `data/state_did_heterogeneity.parquet`
+55. `55_build_app_data.R`: *National, state, and district summaries for the web app as JSON.*
+    - **Inputs**: `data/geo_sample.parquet`, `data/state_did_estimates.parquet`, `data/state_did_heterogeneity.parquet`, `data/model_objects/did_forest_q.rds`
+    - **Outputs**: `webapp/data/national.json`, `webapp/data/states.json`, `webapp/data/districts.json`
+
 ## Extract verification
 
 Added at a reviewer's suggestion to test the integrity of the RePORTER extract against independently
@@ -191,5 +214,6 @@ constructed sources. Not part of the analytic pipeline and not needed to reprodu
 
 - `utils.R`: Shared stateless helpers and constants — the model specifications (`return_model_specs()`), `is_primary_mech()`, Wilson intervals, the figure palette/theme constants, formatters, and the LLM classifier rubric. Sourced by the estimation, figure, and table scripts.
 - `mk_nytimes.R`: Custom NYTimes-style ggplot2 theme (`mk_nytimes()`); sourced by the figure scripts.
+- `utils_state_app.R`: *The Table 1 builder for the state explorer (`build_table1()`); sourced by `55_build_app_data.R`.*
 - `secrets_example.R`: Template for `secrets.R` — defines `PII`, the strings scrubbed from outbound API calls. Copy to `secrets.R` and fill in.
 - `secrets.R`: **`gitignore`d** (holds the real PII scrub list); never committed.
