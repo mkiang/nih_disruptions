@@ -321,37 +321,67 @@ tables = {
 
 ```{ojs}
 forest = {
+  const minGrants = national.heterogeneity.min_flagged_grants
+  const focal = place.kind === "state" ? place.geo.name : null
   const rows = states
-    .filter((s) => s.eligible)
     .map((s) => ({
       name: s.name,
-      est: s.estimate.estimate,
-      lower: s.estimate.lower,
-      upper: s.estimate.upper,
+      eligible: s.eligible,
+      est: s.eligible ? s.estimate.estimate : null,
+      lower: s.eligible ? s.estimate.lower : null,
+      upper: s.eligible ? s.estimate.upper : null,
       grants: s.header.flagged_grants_post,
-      share: s.header.largest_institution_share
+      share: s.header.largest_institution_share,
+      focal: s.name === focal
     }))
-    .sort((a, b) => d3.descending(a.grants, b.grants))
+    .sort((a, b) => d3.ascending(a.name, b.name))
+  const shown = rows.filter((d) => d.eligible)
+  const xMin = Math.min(d3.min(shown, (d) => d.lower), 0)
+  const xMax = d3.max(shown, (d) => d.upper)
+  const tipText = (d) => d.eligible ?
+    `${d.name}\n${fmtSigned(d.est)} pp (95% CI: ${fmtOne(d.lower)}, ${fmtOne(d.upper)})\n${fmtInt(d.grants)} flagged grants\nLargest institution: ${(100 * d.share).toFixed(0)}% of flagged continuations` :
+    `${d.name}\n${fmtInt(d.grants)} flagged grant${d.grants === 1 ? "" : "s"} with a 2025–2026 continuation\nFewer than ${minGrants}, so no estimate`
   const chart = Plot.plot({
     width: Math.min(width, 760),
-    height: 22 * rows.length + 60,
+    height: 18 * rows.length + 60,
     marginLeft: 130,
     style: {fontSize: "12px"},
-    x: {label: "Adjusted difference-in-differences, percentage points", grid: true},
+    x: {domain: [xMin, xMax], label: "Adjusted difference-in-differences, percentage points", grid: true},
     y: {domain: rows.map((d) => d.name), label: null},
     marks: [
+      Plot.ruleY(rows.filter((d) => d.focal), {y: "name", stroke: "#e3f1f7", strokeWidth: 16}),
       Plot.ruleX([0], {stroke: "#999"}),
       Plot.ruleX([national.m9.estimate], {stroke: COL.flagged, strokeDasharray: "4,3"}),
-      Plot.ruleY(rows, {y: "name", x1: "lower", x2: "upper", stroke: "#57606a", strokeWidth: 1.5}),
-      Plot.dot(rows, {y: "name", x: "est", fill: COL.ink, r: 4}),
-      Plot.tip(rows, Plot.pointerY({
+      Plot.ruleY(shown, {
+        y: "name",
+        x1: "lower",
+        x2: "upper",
+        stroke: (d) => d.focal ? COL.pre : "#8c959f",
+        strokeWidth: (d) => d.focal ? 2.5 : 1.5
+      }),
+      Plot.dot(shown, {
         y: "name",
         x: "est",
-        title: (d) => `${d.name}\n${fmtSigned(d.est)} pp (95% CI: ${fmtOne(d.lower)}, ${fmtOne(d.upper)})\n${fmtInt(d.grants)} flagged grants\nLargest institution: ${(100 * d.share).toFixed(0)}% of flagged continuations`
+        fill: (d) => d.focal ? COL.pre : "#57606a",
+        r: (d) => d.focal ? 5 : 3.5
+      }),
+      Plot.text(rows.filter((d) => !d.eligible), {
+        y: "name",
+        x: xMin,
+        text: () => `fewer than ${minGrants} flagged grants`,
+        textAnchor: "start",
+        dx: 4,
+        fill: (d) => d.focal ? COL.pre : "#8c959f",
+        fontStyle: "italic"
+      }),
+      Plot.tip(rows, Plot.pointerY({
+        y: "name",
+        x: (d) => d.eligible ? d.est : xMin,
+        title: tipText
       }))
     ]
   })
-  return html`<p class="muted">States with at least ${national.heterogeneity.min_flagged_grants} flagged grants with a 2025–2026 continuation (${rows.length} states). Dots are state estimates with 95% confidence intervals. The dashed red line is the published national estimate, ${fmtSigned(national.m9.estimate)} percentage points (95% CI: ${fmtOne(national.m9.lower)}, ${fmtOne(national.m9.upper)}).</p>
+  return html`<p class="muted">All 50 states and DC, in alphabetical order. Estimates are shown for the ${shown.length} states with at least ${minGrants} flagged grants with a 2025–2026 continuation${focal ? `, and ${focal} is highlighted in blue` : ""}. Dots are state estimates with 95% confidence intervals. The dashed red line is the published national estimate, ${fmtSigned(national.m9.estimate)} percentage points (95% CI: ${fmtOne(national.m9.lower)}, ${fmtOne(national.m9.upper)}).</p>
     ${chart}`
 }
 ```
