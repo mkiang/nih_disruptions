@@ -10,6 +10,7 @@ execute:
 format:
   html:
     theme: cosmo
+    embed-resources: true
     css: styles.css
     page-layout: article
     toc: false
