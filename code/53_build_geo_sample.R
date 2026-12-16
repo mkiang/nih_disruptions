@@ -1,12 +1,14 @@
 ## 53_build_geo_sample.R ----
 ##
-## Analytic sample with state, congressional district, and topic group.
+## Analytic sample with state, congressional district, topic group, and the
+## award amount of each continuation.
 ##
 ## Inputs:
 ##    - data/analytic_sample.parquet
 ##    - data/org_geography.parquet
 ##    - data/cong_dist.parquet
 ##    - data/topic_labels.parquet
+##    - data/segments.parquet
 ## Outputs:
 ##    - data/geo_sample.parquet
 
@@ -35,6 +37,17 @@ topic_labels <- arrow::read_parquet(
 ) |>
     dplyr::transmute(core = row_id, label)
 
+## Continuations recovered from other award types have no amount.
+continuation_amounts <- arrow::read_parquet(
+    here::here("data", "segments.parquet"),
+    col_select = c("core", "bstart", "award_type", "amount")
+) |>
+    dplyr::filter(award_type == "5") |>
+    dplyr::summarize(
+        next_amount = sum(amount),
+        .by = c(core, bstart)
+    )
+
 ## Processing ----
 ## Each institution gets its most common reported district.
 institution_district <- org_geography |>
@@ -60,6 +73,11 @@ geo_sample <- arrow::read_parquet(
     dplyr::left_join(
         topic_labels,
         by = "core",
+        relationship = "many-to-one"
+    ) |>
+    dplyr::left_join(
+        continuation_amounts,
+        by = c("core", "next_bstart" = "bstart"),
         relationship = "many-to-one"
     ) |>
     dplyr::mutate(
@@ -94,6 +112,7 @@ geo_sample <- arrow::read_parquet(
         budget_quarter,
         gap,
         amount,
+        next_amount,
         ic,
         activity,
         fl_noidx_any,

@@ -103,7 +103,7 @@ Sample-flow node labels and counts for the CONSORT-style diagram (eFigure 1); wr
 
 - `org_geography.parquet` — *awardee institution name, IPF code, state, ZIP code, and country for each analytic continuation segment.*
 - `cong_dist.parquet` — *the RePORTER congressional district for each analytic continuation segment, with the pull date. IDs the API did not return are labeled `not_returned`.*
-- `geo_sample.parquet` — *the analytic sample with the model variables, topic group, state (`XX` outside the 50 states and DC), and the institution's district.*
+- `geo_sample.parquet` — *the analytic sample with the model variables, topic group, state (`XX` outside the 50 states and DC), the institution's district, and each continuation's award amount (`next_amount`; missing for the few continuations recovered from other award types).*
 - `state_did_estimates.parquet` — *state-specific flagged-vocabulary DiD estimates from one pooled model, for states with at least 30 flagged grants with a 2025-2026 continuation.*
 - `state_did_heterogeneity.parquet` — *the joint test that those state estimates are equal.*
 

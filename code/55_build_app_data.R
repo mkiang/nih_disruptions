@@ -80,6 +80,11 @@ build_header <- function(geo_df) {
         flagged_post_late = sum(post_flag_df$late30),
         unflagged_post = nrow(post_unflag_df),
         unflagged_post_late = sum(post_unflag_df$late30),
+        flagged_post_dollars = sum(post_flag_df$next_amount, na.rm = TRUE),
+        flagged_post_late_dollars = sum(
+            post_flag_df$next_amount[post_flag_df$late30 == 1],
+            na.rm = TRUE
+        ),
         institutions_flagged_post = length(institution_n),
         largest_institution_share = if (length(institution_n)) {
             max(institution_n) / nrow(post_flag_df)
@@ -126,15 +131,24 @@ build_trend <- function(geo_df, period_col) {
         dplyr::arrange(period, grp)
 }
 
+## Dollars are the continuation's own award; a few have no amount.
 build_twobytwo <- function(geo_df) {
-    geo_df |>
+    labeled_df <- geo_df |>
         dplyr::mutate(
             period = label_period(post),
             grp = label_group(flag01)
-        ) |>
+        )
+
+    dplyr::bind_rows(
+        labeled_df,
+        dplyr::mutate(labeled_df, grp = "all")
+    ) |>
         dplyr::summarize(
             n = dplyr::n(),
             k = sum(late30),
+            dollars = sum(next_amount, na.rm = TRUE),
+            late_dollars = sum(next_amount[late30 == 1], na.rm = TRUE),
+            no_amount = sum(is.na(next_amount)),
             .by = c(grp, period)
         ) |>
         add_wilson() |>

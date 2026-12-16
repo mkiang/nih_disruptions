@@ -182,8 +182,8 @@ Inputs under `data_raw/` other than `data_raw/flagged_terms/` are not in this re
 52. `52_parse_cong_dist.R`: *The district cache parsed to one row per segment; IDs the API did not return are labeled.*
     - **Inputs**: `data_raw/reporter_congdist_20261216/*.rds`, `data/org_geography.parquet`
     - **Outputs**: `data/cong_dist.parquet`
-53. `53_build_geo_sample.R`: *The analytic sample with state, the institution's most common reported district, topic group, and the model variables.*
-    - **Inputs**: `data/analytic_sample.parquet`, `data/org_geography.parquet`, `data/cong_dist.parquet`, `data/topic_labels.parquet`
+53. `53_build_geo_sample.R`: *The analytic sample with state, the institution's most common reported district, topic group, each continuation's award amount, and the model variables.*
+    - **Inputs**: `data/analytic_sample.parquet`, `data/org_geography.parquet`, `data/cong_dist.parquet`, `data/topic_labels.parquet`, `data/segments.parquet`
     - **Outputs**: `data/geo_sample.parquet`
 54. `54_estimate_state_did.R`: *State-specific flagged-vocabulary DiD estimates from one pooled model (the primary fixed effects plus state x year) and a joint equality test across eligible states.*
     - **Inputs**: `data/geo_sample.parquet`

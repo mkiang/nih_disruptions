@@ -61,6 +61,12 @@ table.app-table td:first-child {
   text-align: left;
 }
 
+table.app-table .sub {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
 table.app-table tr.header-row td {
   font-weight: 600;
   padding-top: 0.6rem;

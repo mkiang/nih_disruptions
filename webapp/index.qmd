@@ -35,6 +35,24 @@ countPhrase = (r) => r == null || r.n === 0 ? "none of 0 continuations" :
   `${fmtInt(r.k)} of ${fmtInt(r.n)} continuation${r.n === 1 ? "" : "s"}` +
   (r.p == null ? ` (too few to report a percentage)` : ` (${r.p.toFixed(1)}%)`)
 
+fmtDollars = (x) => x == null ? "—" :
+  x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` :
+  x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` :
+  `$${fmtInt(Math.round(x / 1e3))}K`
+fmtDollarsLong = (x) => x >= 1e9 ? `$${(x / 1e9).toFixed(2)} billion` :
+  x >= 1e6 ? `$${(x / 1e6).toFixed(1)} million` :
+  `$${fmtInt(Math.round(x))}`
+fmtDollarShare = (r) => r == null || r.n === 0 ? "—" :
+  `${fmtDollars(r.late_dollars)} of ${fmtDollars(r.dollars)}`
+cellRate = (r) => r == null || r.n === 0 ? "—" : html`<span>${r.p == null ? "—" : `${r.p.toFixed(1)}%`}</span><br><span class="sub">${fmtInt(r.k)} of ${fmtInt(r.n)}</span>`
+cellDollars = (r) => r == null || r.n === 0 ? "—" : html`<span>${fmtDollars(r.late_dollars)}</span><br><span class="sub">of ${fmtDollars(r.dollars)}</span>`
+noAmountNote = (rows) => {
+  const missing = d3.sum(rows.filter((r) => r.grp === "all"), (r) => r.no_amount)
+  return missing > 0 ?
+    `; ${fmtInt(missing)} continuation${missing === 1 ? "" : "s"} found under other award types ${missing === 1 ? "has" : "have"} no reported amount and ${missing === 1 ? "is" : "are"} left out of the dollar totals` :
+    ""
+}
+
 GROUP_LABEL = ({flagged: "Grants with flagged terms", unflagged: "Grants without flagged terms"})
 stateName = Object.fromEntries(states.map((s) => [s.code, s.name]))
 MIN_N = national.meta.min_rate_n
@@ -108,7 +126,7 @@ headline = {
   const where = g.code === "US" ? "Across all states" : `In ${g.code === "DC" ? "the District of Columbia" : g.name}`
   return html`<div class="headline">
     <p>${where}, ${fmtInt(h.grants)} NIH grants had ${fmtInt(h.continuations)} noncompeting continuations with budget periods starting between January 2013 and June 2026. ${fmtInt(h.flagged_grants)} of those grants contained flagged terms.</p>
-    <p>From January 2025 to June 2026, ${countPhrase(fl)} for grants with flagged terms were issued more than 30 days late, compared with ${countPhrase(un)} for grants without flagged terms.</p>
+    <p>From January 2025 to June 2026, ${countPhrase(fl)} for grants with flagged terms were issued more than 30 days late, compared with ${countPhrase(un)} for grants without flagged terms.${h.flagged_post_dollars > 0 ? ` The delayed continuations for flagged grants carried ${fmtDollarsLong(h.flagged_post_late_dollars)} of the ${fmtDollarsLong(h.flagged_post_dollars)} awarded to those grants in that period.` : ""}</p>
     ${g.code !== "US" && share != null ? html`<p class="muted">Flagged 2025–2026 continuations here came from ${fmtInt(h.institutions_flagged_post)} institution${h.institutions_flagged_post === 1 ? "" : "s"}; the largest single institution accounts for ${(100 * share).toFixed(0)}% of them.</p>` : ""}
   </div>`
 }
@@ -309,13 +327,23 @@ tables = {
   return html`
   <h3>Delays before and after 2025 (unadjusted)</h3>
   <div class="table-scroll"><table class="app-table">
-    <thead><tr><th>Group</th><th>2013–2024</th><th>2025–June 2026</th></tr></thead>
-    <tbody>
-      <tr><td>Grants with flagged terms</td><td>${fmtRate(cell["flagged 2013-2024"])}</td><td>${fmtRate(cell["flagged 2025-2026"])}</td></tr>
-      <tr><td>Grants without flagged terms</td><td>${fmtRate(cell["unflagged 2013-2024"])}</td><td>${fmtRate(cell["unflagged 2025-2026"])}</td></tr>
-    </tbody>
+    <thead>
+      <tr><th rowspan="2">Group</th><th colspan="2">Continuations delayed &gt;30 days</th><th colspan="2">Dollars delayed &gt;30 days</th></tr>
+      <tr><th>2013–2024</th><th>2025–June 2026</th><th>2013–2024</th><th>2025–June 2026</th></tr>
+    </thead>
+    <tbody>${[
+      ["flagged", "Grants with flagged terms"],
+      ["unflagged", "Grants without flagged terms"],
+      ["all", "All grants"]
+    ].map(([grp, label]) => html`<tr>
+      <td>${label}</td>
+      <td>${cellRate(cell[`${grp} 2013-2024`])}</td>
+      <td>${cellRate(cell[`${grp} 2025-2026`])}</td>
+      <td>${cellDollars(cell[`${grp} 2013-2024`])}</td>
+      <td>${cellDollars(cell[`${grp} 2025-2026`])}</td>
+    </tr>`)}</tbody>
   </table></div>
-  <p class="muted">Share delayed more than 30 days (delayed of total continuations). Unadjusted difference-in-differences: ${g.unadjusted_did == null ? "not shown (a cell has fewer than " + MIN_N + " continuations)" : fmtSigned(g.unadjusted_did) + " percentage points"}. This raw figure differs from the adjusted estimate because the adjusted model accounts for the institute, funding mechanism, and calendar quarter of each continuation.</p>
+  <p class="muted">Share delayed more than 30 days (delayed of total continuations), and the award dollars in those delayed continuations (delayed of total). Dollars are each continuation's total award, direct and indirect costs, as reported by NIH RePORTER${noAmountNote(g.twobytwo)}. Unadjusted difference-in-differences: ${g.unadjusted_did == null ? "not shown (a cell has fewer than " + MIN_N + " continuations)" : fmtSigned(g.unadjusted_did) + " percentage points"}. This raw figure differs from the adjusted estimate because the adjusted model accounts for the institute, funding mechanism, and calendar quarter of each continuation.</p>
 
   <h3>Flagged grants by topic (unadjusted)</h3>
   <div class="table-scroll"><table class="app-table">
